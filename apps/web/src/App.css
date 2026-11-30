@@ -62,3 +62,67 @@ th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; colo
   .toolbar { flex-direction: column; align-items: stretch; }
   .toolbar input { max-width: none; }
 }
+
+/* Edición de precios de lista */
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #74491f; }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: #f0f0f0; }
+.btn.small { padding: 4px 10px; font-size: 0.8rem; }
+.btn:disabled, .btn:disabled:hover { opacity: 0.5; cursor: not-allowed; }
+.icon-btn { margin-left: 6px; padding: 1px 6px; background: none; border: 1px solid transparent; border-radius: 6px; font: inherit; color: var(--muted); cursor: pointer; }
+.icon-btn:hover { background: var(--accent-soft); color: #000; }
+.icon-btn:focus-visible { outline: 2px solid #000; outline-offset: 1px; }
+.cost-edit { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.cost-input { width: 7.5em; padding: 5px 8px; font: inherit; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface); border: 1px solid #bdbdbd; border-radius: 6px; }
+.cost-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.cost-input.changed { background: #fff6d6; border-color: #d9a520; }
+.cost-input.invalid { background: #fdecea; border-color: var(--bad); }
+.field-error { font-size: 0.78rem; font-weight: 600; color: var(--bad); white-space: normal; }
+/*
+ * Edición de un solo precio. La celda en edición suma el mismo espacio arriba y abajo
+ * (así el input queda centrado con el nombre y los precios) y la nota se ubica en el
+ * espacio de abajo con position: absolute. Que aparezca o no la nota no mueve nada.
+ */
+.cost-cell { transition: padding 0.35s ease; }
+.cost-cell.editing { padding-top: 20px; padding-bottom: 20px; }
+.cost-field { position: relative; }
+.cost-field .calc-note, .cost-field .field-error { position: absolute; top: 100%; right: 0; margin-top: 4px; white-space: nowrap; line-height: 1.1; }
+@media (prefers-reduced-motion: reduce) { .cost-cell { transition: none; } }
+.calc-note { font-size: 0.72rem; color: var(--muted); }
+.bulk-bar { position: sticky; bottom: 12px; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 12px 16px; background: var(--surface); border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.bulk-status .muted { font-size: 0.8rem; }
+.bulk-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/*
+ * Animaciones de la edición del precio de lista. Mismo ritmo que el despliegue de las tablas.
+ * La entrada se dispara sola al aparecer el elemento. La salida (.leaving) la espera el código
+ * con onAnimationEnd antes de sacar el input: por eso los nombres cost-out y bulk-bar-out
+ * están repetidos en ProductsPage.tsx.
+ */
+@keyframes cost-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cost-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+@keyframes bulk-bar-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bulk-bar-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(16px); }
+}
+.cost-view { display: inline-block; }
+.cost-edit, .bulk-cost, .field-error, .calc-note { animation: cost-in 0.35s ease both; }
+.cost-view.appear, .returning .cost-view { animation: cost-in 0.35s ease both; }
+.cost-edit.leaving, .bulk-cost.leaving { animation: cost-out 0.25s ease both; }
+.bulk-bar { animation: bulk-bar-in 0.35s ease both; }
+.bulk-bar.leaving { animation: bulk-bar-out 0.25s ease both; }
+/* Sin movimiento, pero con una duración mínima: si no, nunca llega el animationend y el input no se cierra. */
+@media (prefers-reduced-motion: reduce) {
+  .cost-edit, .bulk-cost, .field-error, .calc-note, .cost-view, .bulk-bar { animation-duration: 1ms !important; }
+}

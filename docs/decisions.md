@@ -26,6 +26,9 @@ Registro de las decisiones importantes del proyecto, con el motivo de cada una. 
 | 13 | **Cantidades en gramos** | Un solo tipo de dato, sin conversiones. Permite dividir mixes en partes iguales |
 | 14 | **Precios calculados, no guardados** | Cambiar un margen actualiza todo automáticamente |
 | 15 | **Foto del precio y del costo en cada ítem de pedido y de compra** | Los cambios futuros no alteran lo ya vendido ni distorsionan las ganancias |
+| 26 | **DTOs explícitos en la API y en el front** (`src/dto/` en cada app, uno copia del otro) | Se lee en un solo lugar qué manda y qué recibe cada endpoint. TypeScript no verifica el JSON que llega por la red, así que los tipos tienen que coincidir a mano |
+| 27 | **El cambio masivo manda solo los productos modificados**, en una transacción | Menos datos para procesar, no se pisan precios que no se tocaron y se guardan todos o ninguno |
+| 28 | **El precio de lista de un mix no se edita** (ni en el front ni en la API) | Es el promedio de sus ingredientes: se actualiza solo |
 
 ## Reglas de negocio
 

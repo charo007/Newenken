@@ -27,7 +27,8 @@ El código usa nombres en inglés y el negocio habla en español. Esta tabla une
 - Los productos se agrupan por categoría (frutos secos y frutas deshidratadas, harinas, semillas, cereales, granolas y avenas, legumbres, almacén y repostería, mixes).
 - Un producto se mide **por peso** (`WEIGHT`, se vende en kilo, medio o cuarto) o **por unidad** (`UNIT`, por ejemplo un frasco de miel).
 - Cada producto guarda su **costo vigente**: por kilo si es por peso, por unidad si es por unidad.
-- El costo vigente es el **de la última compra**, ya con el envío y los extras repartidos. También se puede editar a mano.
+- El costo vigente es el **de la última compra**, ya con el envío y los extras repartidos. También se puede editar a mano desde la página de Productos (en la interfaz se llama **precio de lista**): de a uno con el botón ✎, o todos juntos con **Editar precios de lista**, que guarda solo los que cambiaron.
+- El precio de lista de un **mix** no se puede editar: siempre es el promedio de sus ingredientes.
 
 ## Cálculo del precio de venta
 

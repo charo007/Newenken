@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify'
 import { prisma } from '../lib/prisma.js'
 import { computePrices, effectiveMargins, mixCost } from '../lib/pricing.js'
-import type { PricingProduct, PricingSettings } from '../lib/pricing.js'
+import type { PricingProduct, PricingSettings, Prices } from '../lib/pricing.js'
+import type { CatalogDto, PricesDto, SettingsDto } from '../dto/catalog.dto.js'
 
 /**
  * Los precios se redondean hacia arriba al múltiplo de Settings.roundTo y
@@ -24,9 +25,20 @@ async function loadPricingContext() {
   return { settings, bagCost: bag._sum.unitCost ?? 0 }
 }
 
+/** Pasa los precios calculados al DTO: los que no corresponden a la medida van en null. */
+function toPricesDto(prices: Prices | null): PricesDto | null {
+  if (!prices) return null
+  return {
+    kilo: prices.kilo ?? null,
+    half: prices.half ?? null,
+    quarter: prices.quarter ?? null,
+    unit: prices.unit ?? null,
+  }
+}
+
 export default async function catalogRoutes(app: FastifyInstance) {
   /** Márgenes generales, redondeo y costo de bolsa. */
-  app.get('/api/settings', async () => {
+  app.get('/api/settings', async (): Promise<SettingsDto> => {
     const { settings, bagCost } = await loadPricingContext()
     return {
       kiloMargin: Number(settings.kiloMargin),
@@ -39,7 +51,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
   })
 
   /** Productos agrupados por categoría, con el costo y los precios de venta ya calculados. */
-  app.get('/api/catalog', async () => {
+  app.get('/api/catalog', async (): Promise<CatalogDto> => {
     const { settings, bagCost } = await loadPricingContext()
     const pricingSettings: PricingSettings = settings
 
@@ -93,7 +105,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
               cost: cost == null ? null : Number(cost.toString()),
               margins: { kilo: margins.kilo, half: margins.half, quarter: margins.quarter, unit: margins.unit },
               hasCustomMargins: margins.custom,
-              prices: computePrices(pricingProduct, pricingSettings, bagCost, ROUNDING_MODE),
+              prices: toPricesDto(computePrices(pricingProduct, pricingSettings, bagCost, ROUNDING_MODE)),
               ingredients: isMix ? product.mixIngredients.map((row) => row.ingredient.name).sort() : [],
             }
           }),

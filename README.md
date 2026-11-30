@@ -165,4 +165,4 @@ pnpm run dev:web      # web en http://localhost:5173
 
 Requiere `apps/api/.env` (ver `apps/api/.env.example`).
 
-Endpoints: `GET /api/health`, `GET /api/settings`, `GET /api/catalog`.
+Endpoints: `GET /api/health`, `GET /api/settings`, `GET /api/catalog`, `PATCH /api/products/:id/cost` (precio de lista de un producto) y `PATCH /api/products/costs` (cambio masivo, solo los productos que cambiaron). Las formas de los datos están en `apps/api/src/dto/`.

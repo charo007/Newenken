@@ -16,6 +16,8 @@ Sistema web de control de stock y pedidos para un emprendimiento de frutos secos
 - Todo cambio en `apps/api/prisma/schema.prisma` lleva su migración (`pnpm exec prisma migrate dev --name ...`, desde `apps/api`) y se sube la carpeta `prisma/migrations`. Nunca editar una migración ya subida.
 - Commits con el formato `tipo: descripción` (`feat`, `fix`, `docs`, `chore`, `refactor`).
 - Nunca subir archivos `.env`.
+- **DTOs explícitos en los dos lados.** Cada endpoint tiene sus DTOs (lo que recibe y lo que devuelve) en `apps/api/src/dto/*.dto.ts`, y una copia idéntica en `apps/web/src/dto/*.dto.ts`. Los handlers declaran su tipo de retorno con el DTO (`async (): Promise<CatalogDto> => ...`). Si cambia un DTO, se cambian los dos archivos en el mismo commit.
+- Dinero que **entra** a la API: como texto con punto decimal (`"20400.50"`), validado con JSON Schema en la ruta.
 
 ## Comandos
 - Desde la raíz del repositorio: `pnpm install`, `pnpm run dev:api`, `pnpm run dev:web`, `docker compose up -d --wait db`.
