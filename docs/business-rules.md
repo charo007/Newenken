@@ -40,8 +40,14 @@ cuarto  = costo × (1 + margen cuarto)  ÷ 4
 unidad  = costo × (1 + margen unidad)
 
 a cada precio se le suma el costo de la bolsa (si el producto lleva bolsa)
-y el resultado se redondea según Settings.roundTo
+y el resultado se redondea (ver abajo)
 ```
+
+**Redondeo**, en dos pasos:
+1. Hacia arriba, al múltiplo de `Settings.roundTo` (hoy $10).
+2. A la centena: si lo que pasa de la centena es **menos de $50 baja**, si es **más de $50 sube** y si es **$50 justo queda igual**. Los precios menores a $100 no se tocan.
+
+Ejemplos: $7.565 → $7.570 → **$7.600** · $5.021 → $5.030 → **$5.000** · $14.450 → **$14.450**.
 
 Valores iniciales de los márgenes generales (`Settings`): **kilo 30 %, medio 40 %, cuarto 45 %, unidad 30 %**. Los márgenes del medio y el cuarto son mayores porque fraccionar lleva trabajo.
 
@@ -154,6 +160,5 @@ Las tablas de productos con stock están pensadas para compartirse con los clien
 
 ## Pendientes de definir
 
-- **Redondeo:** falta decidir si el precio se redondea al múltiplo más cercano o siempre hacia arriba (`Settings.roundTo` ya existe).
 - **Estadísticas:** confirmar las definiciones de arriba, en particular si la ganancia se muestra "estimada" (lo vendido) o "realizada" (lo cobrado).
 - **Productos por unidad:** definir su margen y si llevan bolsa, producto por producto.

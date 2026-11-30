@@ -3,8 +3,11 @@ import { prisma } from '../lib/prisma.js'
 import { computePrices, effectiveMargins, mixCost } from '../lib/pricing.js'
 import type { PricingProduct, PricingSettings } from '../lib/pricing.js'
 
-/** Los precios siempre se redondean hacia arriba (al múltiplo de Settings.roundTo). */
-const ROUNDING_MODE = 'up' as const
+/**
+ * Los precios se redondean hacia arriba al múltiplo de Settings.roundTo y
+ * después a la centena (menos de $50 baja, más de $50 sube, $50 queda).
+ */
+const ROUNDING_MODE = 'hundred' as const
 
 function serviceUnavailable(message: string) {
   return Object.assign(new Error(message), { statusCode: 503 })
@@ -53,6 +56,13 @@ export default async function catalogRoutes(app: FastifyInstance) {
 
     return {
       bagCost: Number(bagCost.toString()),
+      // Márgenes generales (los que usan los productos sin margen propio).
+      margins: {
+        kilo: Number(settings.kiloMargin),
+        half: Number(settings.halfMargin),
+        quarter: Number(settings.quarterMargin),
+        unit: Number(settings.unitMargin),
+      },
       categories: categories
         .filter((category) => category.products.length > 0)
         .map((category) => ({

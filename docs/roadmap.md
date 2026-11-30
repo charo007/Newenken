@@ -89,3 +89,4 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 | 2026-11-18 | Modelo de datos con Prisma y primera migración aplicada (`initial_model`) |
 | 2026-11-30 | Documentación inicial del proyecto |
 | 2026-11-30 | Página de Productos: tema claro, categorías plegables con un color propio y precios por peso en negrita |
+| 2026-11-30 | Redondeo de precios definido: hacia arriba a la decena y después a la centena (menos de $50 baja, más sube, $50 queda) |

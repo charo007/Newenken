@@ -37,6 +37,8 @@ export interface CatalogCategory {
 
 export interface Catalog {
   bagCost: string
+  /** Márgenes generales, en porcentaje sobre el precio de lista. */
+  margins: Margins
   categories: CatalogCategory[]
 }
 

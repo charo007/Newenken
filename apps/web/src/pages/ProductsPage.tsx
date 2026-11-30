@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import type { CatalogProduct } from '../api'
-import { formatMoney, normalize } from '../format'
+import type { CatalogProduct, Margins } from '../api'
+import { formatMargin, formatMoney, normalize } from '../format'
 import { useCatalog } from '../useCatalog'
 
 // Un color por categoría (pastel, para que el texto negro se lea bien).
@@ -15,14 +15,34 @@ const CATEGORY_COLORS = [
   '#e8b8d4',
 ]
 
-function ProductRow({ product }: { product: CatalogProduct }) {
+/** Precio con el margen del producto debajo, sólo si difiere del general (el del encabezado). */
+function PriceCell({
+  price,
+  margin,
+  general,
+}: {
+  price: string | null
+  margin: string
+  general?: string
+}) {
+  const differs = general !== undefined && Number(margin) !== Number(general)
+  return (
+    <td className="num strong">
+      {formatMoney(price)}
+      {differs && <div className="own-margin">{formatMargin(margin)}</div>}
+    </td>
+  )
+}
+
+function ProductRow({ product, general }: { product: CatalogProduct; general?: Margins }) {
   const p = product.prices
+  const m = product.margins
   const noPrice = product.cost === null || p === null
   return (
     <tr>
       <td className="name">
         {product.name}
-        {product.type === 'MIX' && <span className="badge">Mix</span>}
+        {product.type === 'MIX'}
         {product.hasCustomMargins && <span className="badge alt">Margen propio</span>}
         {product.type === 'MIX' && product.ingredients.length > 0 && (
           <div className="ingredients">{product.ingredients.map((i) => i.name).join(' · ')}</div>
@@ -34,12 +54,12 @@ function ProductRow({ product }: { product: CatalogProduct }) {
           Sin precio
         </td>
       ) : product.measure === 'UNIT' ? (
-        <td className="num strong">{formatMoney(p.unit)}</td>
+        <PriceCell price={p.unit} margin={m.unit} general={general?.kilo} />
       ) : (
         <>
-          <td className="num strong">{formatMoney(p.kilo)}</td>
-          <td className="num strong">{formatMoney(p.half)}</td>
-          <td className="num strong">{formatMoney(p.quarter)}</td>
+          <PriceCell price={p.kilo} margin={m.kilo} general={general?.kilo} />
+          <PriceCell price={p.half} margin={m.half} general={general?.half} />
+          <PriceCell price={p.quarter} margin={m.quarter} general={general?.quarter} />
         </>
       )}
     </tr>
@@ -142,14 +162,25 @@ export function ProductsPage() {
                       <tr>
                         <th>Producto</th>
                         <th className="num">Precio de lista</th>
-                        <th className="num">Kilo</th>
-                        <th className="num">Medio</th>
-                        <th className="num">Cuarto</th>
+                        <th className="num">
+                          Kilo{' '}
+                          <span className="th-margin">{formatMargin(catalog?.margins.kilo)}</span>
+                        </th>
+                        <th className="num">
+                          Medio{' '}
+                          <span className="th-margin">{formatMargin(catalog?.margins.half)}</span>
+                        </th>
+                        <th className="num">
+                          Cuarto{' '}
+                          <span className="th-margin">
+                            {formatMargin(catalog?.margins.quarter)}
+                          </span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {c.products.map((p) => (
-                        <ProductRow key={p.id} product={p} />
+                        <ProductRow key={p.id} product={p} general={catalog?.margins} />
                       ))}
                     </tbody>
                   </table>

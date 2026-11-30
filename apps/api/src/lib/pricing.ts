@@ -10,7 +10,8 @@
  *   unidad = costo × (1 + margen unidad)
  *
  * A cada precio se le suma el costo de la bolsa (si el producto la usa) y el
- * resultado se redondea a un múltiplo de `roundTo` pesos.
+ * resultado se redondea a un múltiplo de `roundTo` pesos. En el modo 'hundred'
+ * después se lleva a la centena (ver `roundToHundred`).
  *
  * Todo el cálculo se hace con enteros (BigInt), nunca con decimales de punto
  * flotante, para que no haya errores de redondeo con el dinero.
@@ -21,8 +22,13 @@ export type Decimalish = number | string | { toFixed(decimalPlaces?: number): st
 
 export type Measure = 'WEIGHT' | 'UNIT'
 
-/** 'nearest': al múltiplo más cercano (la mitad hacia arriba). 'up': siempre hacia arriba. */
-export type RoundingMode = 'nearest' | 'up'
+/**
+ * 'nearest': al múltiplo más cercano (la mitad hacia arriba).
+ * 'up': siempre hacia arriba.
+ * 'hundred': hacia arriba al múltiplo de `roundTo` y después a la centena
+ *   (menos de 50 baja, más de 50 sube, 50 justo queda igual).
+ */
+export type RoundingMode = 'nearest' | 'up' | 'hundred'
 
 export interface PricingSettings {
   kiloMargin: Decimalish
@@ -88,9 +94,9 @@ function scaledToString(value: bigint, decimals: number): string {
   return `${negative ? '-' : ''}${whole}.${fraction}`
 }
 
-/** Divide dos enteros no negativos y redondea según el modo. */
+/** Divide dos enteros no negativos y redondea según el modo ('hundred' redondea hacia arriba). */
 function divide(numerator: bigint, denominator: bigint, mode: RoundingMode): bigint {
-  if (mode === 'up') return (numerator + denominator - 1n) / denominator
+  if (mode === 'up' || mode === 'hundred') return (numerator + denominator - 1n) / denominator
   return (numerator * 2n + denominator) / (denominator * 2n)
 }
 
@@ -103,6 +109,23 @@ function roundingUnit(roundTo: number): bigint {
     throw new RangeError(`roundTo tiene que ser un entero mayor o igual a 0 (recibido: ${roundTo})`)
   }
   return roundTo > 0 ? BigInt(roundTo) * MONEY_UNIT : CENT
+}
+
+const HUNDRED = 100n * MONEY_UNIT
+const FIFTY = 50n * MONEY_UNIT
+
+/**
+ * Lleva un importe (en diezmilésimos de peso) a la centena: si lo que pasa de
+ * la centena es menos de $50 baja, si es más de $50 sube y si es $50 justo
+ * queda igual. Ej.: 7.520 → 7.500 · 7.570 → 7.600 · 14.450 → 14.450.
+ * Los importes menores a $100 no se tocan, para no llevar un precio a $0.
+ */
+function roundToHundred(value: bigint): bigint {
+  if (value < HUNDRED) return value
+  const rest = value % HUNDRED
+  if (rest < FIFTY) return value - rest
+  if (rest > FIFTY) return value - rest + HUNDRED
+  return value
 }
 
 /**
@@ -120,7 +143,8 @@ function priceFor(
   const denominator = PERCENT_BASE * divisor
   const numerator = cost * (PERCENT_BASE + margin) + bag * denominator
   const rounded = divide(numerator, denominator * unit, mode) * unit
-  return Number(rounded) / Number(MONEY_UNIT)
+  const final = mode === 'hundred' ? roundToHundred(rounded) : rounded
+  return Number(final) / Number(MONEY_UNIT)
 }
 
 /** Márgenes que se aplican a un producto: los propios, o los generales si no tiene. */

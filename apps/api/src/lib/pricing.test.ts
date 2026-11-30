@@ -42,6 +42,29 @@ describe('computePrices (productos por peso)', () => {
     assert.deepEqual(prices, { kilo: 26700, half: 14500, quarter: 7600 })
   })
 
+  it('redondea a la centena: menos de 50 baja, más de 50 sube, 50 queda igual', () => {
+    const prices = computePrices(nuez, { ...settings, roundTo: 10 }, 170, 'hundred')
+    // 26.690 → 26.700 · 14.450 queda · 7.565 → 7.570 (decena, hacia arriba) → 7.600
+    assert.deepEqual(prices, { kilo: 26700, half: 14450, quarter: 7600 })
+  })
+
+  it('en la centena, baja cuando lo que sobra es menos de 50', () => {
+    const product: PricingProduct = { measure: 'WEIGHT', cost: 10000, usesBag: false }
+    const flat = { ...settings, kiloMargin: 0, halfMargin: 0, quarterMargin: 0, roundTo: 10 }
+    // 10.000 · 5.000 · 2.500 quedan; con costo 10.041: 10.050 queda · 5.030 → 5.000 · 2.520 → 2.500
+    assert.deepEqual(computePrices(product, flat, 0, 'hundred'), { kilo: 10000, half: 5000, quarter: 2500 })
+    assert.deepEqual(computePrices({ ...product, cost: 10041 }, flat, 0, 'hundred'), {
+      kilo: 10050,
+      half: 5000,
+      quarter: 2500,
+    })
+  })
+
+  it('en la centena no toca precios menores a $100', () => {
+    const cheap: PricingProduct = { measure: 'UNIT', cost: 30, usesBag: false }
+    assert.deepEqual(computePrices(cheap, { ...settings, unitMargin: 0, roundTo: 10 }, 0, 'hundred'), { unit: 30 })
+  })
+
   it('devuelve null si el producto no tiene costo', () => {
     assert.equal(computePrices({ ...nuez, cost: null }, settings, 170), null)
   })

@@ -46,6 +46,8 @@ tbody tr:last-child td { border-bottom: 0; }
 th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #000; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strong { font-weight: 700; }
+.th-margin { display: block; font-size: 0.72rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: #333; }
+.own-margin { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
 .name { min-width: 160px; }
 .badge { margin-left: 8px; font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: #000; vertical-align: middle; }
 .badge.alt { background: transparent; border: 1px solid var(--accent); }
