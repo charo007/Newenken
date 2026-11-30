@@ -13,12 +13,12 @@ Sistema web de control de stock y pedidos para un emprendimiento de frutos secos
 - Código (modelos, atributos, variables, funciones) en **inglés**. Interfaz y documentación en **español**.
 - Dinero siempre en `DECIMAL` / `Decimal`, nunca `float`. Stock en gramos (productos por peso) o unidades.
 - Los precios de venta se **calculan**, no se guardan. Reglas en `docs/business-rules.md`.
-- Todo cambio en `apps/api/prisma/schema.prisma` lleva su migración (`npx prisma migrate dev --name ...`, desde `apps/api`) y se sube la carpeta `prisma/migrations`. Nunca editar una migración ya subida.
+- Todo cambio en `apps/api/prisma/schema.prisma` lleva su migración (`pnpm exec prisma migrate dev --name ...`, desde `apps/api`) y se sube la carpeta `prisma/migrations`. Nunca editar una migración ya subida.
 - Commits con el formato `tipo: descripción` (`feat`, `fix`, `docs`, `chore`, `refactor`).
 - Nunca subir archivos `.env`.
 
 ## Comandos
-- Desde la raíz del repositorio: `npm install`, `npm run dev:api`, `npm run dev:web`, `docker compose up -d --wait db`.
+- Desde la raíz del repositorio: `pnpm install`, `pnpm run dev:api`, `pnpm run dev:web`, `docker compose up -d --wait db`.
 - Los comandos de Prisma se ejecutan desde `apps/api` (la configuración está en `prisma7.config.ts`).
 
 ## Documentación

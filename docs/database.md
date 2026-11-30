@@ -78,22 +78,22 @@ Una migración es un archivo SQL que describe un cambio en la base. El conjunto 
 1. Editar `apps/api/prisma/schema.prisma`.
 2. Desde `apps/api`:
    ```bash
-   npx prisma migrate dev --name descripcion_corta_en_ingles
-   npx prisma generate
+   pnpm exec prisma migrate dev --name descripcion_corta_en_ingles
+   pnpm exec prisma generate
    ```
 3. Subir a Git el cambio del esquema **y** la nueva carpeta dentro de `prisma/migrations/`.
 
 **Aplicar migraciones ya existentes** (en una máquina nueva o en el servidor):
 
 ```bash
-npx prisma migrate deploy
+pnpm exec prisma migrate deploy
 ```
 
 **Reglas:**
 
 - No editar a mano una migración que ya se subió a Git. Si hay un error, se corrige con una migración nueva.
 - `migrate dev` es para desarrollo (puede pedir resetear la base); `migrate deploy` es para producción (nunca borra nada).
-- `npx prisma migrate reset` borra y recrea toda la base. Usarlo solo en desarrollo.
+- `pnpm exec prisma migrate reset` borra y recrea toda la base. Usarlo solo en desarrollo.
 
 **Migraciones aplicadas hasta ahora:**
 

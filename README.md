@@ -11,7 +11,7 @@ Se usa desde el navegador (computadora, celular o tablet) y está pensado para i
 | Módulo | Qué hace | Estado |
 |---|---|---|
 | Entorno y base de datos | Monorepo, Docker, MySQL y modelo de datos con migraciones | ✅ Listo |
-| Productos | Catálogo del proveedor por categoría, con costo por kilo o unidad. Márgenes generales (kilo, medio, cuarto) y editables por producto | ⏳ Planificado |
+| Productos | Catálogo del proveedor por categoría, con costo por kilo o unidad. Márgenes generales (kilo, medio, cuarto) y editables por producto | 🚧 Pantalla de solo lectura lista (precios calculados); edición pendiente |
 | Compras | Armar una compra al proveedor, ver el gasto, confirmarla y sumarla al stock. El envío y los gastos extras se reparten entre los productos | ⏳ Planificado |
 | Compra extra | Bolsas y otros insumos: precio total ÷ unidades = costo que se suma al precio de cada producto | ⏳ Planificado |
 | Stock | Solo lo que hay en stock, con el precio final de venta por kilo, medio y cuarto | ⏳ Planificado |
@@ -27,14 +27,14 @@ Las reglas de negocio están explicadas en [docs/business-rules.md](docs/busines
 | Capa | Tecnología |
 |---|---|
 | Lenguaje | TypeScript en todo el proyecto |
-| Runtime | Node.js 26 (hoy v26.13.0) y npm 11 |
+| Runtime | Node.js 26 y pnpm 10 |
 | Frontend | React 19 + Vite 8 |
 | Backend | Fastify 5 |
 | Base de datos | MySQL 8.4 |
 | ORM | Prisma 7 con `@prisma/adapter-mariadb` |
 | Servidor web y proxy | Caddy 2 |
 | Contenedores | Docker y Docker Compose |
-| Organización del código | Monorepo con npm workspaces |
+| Organización del código | Monorepo con pnpm workspaces |
 | CI/CD *(planificado)* | GitHub Actions + GitHub Container Registry |
 | Hosting *(planificado)* | Oracle Cloud, solo recursos Always Free |
 
@@ -83,19 +83,19 @@ Requisitos: Git, Node 26 y Docker. La guía completa, desde cero en Fedora, est�
 ```bash
 git clone git@github.com:charo007/Newenken.git
 cd Newenken
-npm install
+pnpm install
 
 cp .env.example .env            # editar y poner una contraseña real
 # crear apps/api/.env (ver docs/setup.md, sección "Configuración")
 
 docker compose up -d --wait db  # levanta MySQL
 cd apps/api
-npx prisma migrate deploy       # crea las tablas
-npx prisma generate             # genera el cliente de Prisma
+pnpm exec prisma migrate deploy       # crea las tablas
+pnpm exec prisma generate             # genera el cliente de Prisma
 cd ../..
 
-npm run dev:api                 # terminal 1 → http://localhost:3000/api/health
-npm run dev:web                 # terminal 2 → http://localhost:5173
+pnpm run dev:api                 # terminal 1 → http://localhost:3000/api/health
+pnpm run dev:web                 # terminal 2 → http://localhost:5173
 ```
 
 ## Comandos útiles
@@ -104,19 +104,19 @@ Todos se ejecutan desde la raíz, salvo los de Prisma, que van en `apps/api`.
 
 | Para qué | Comando |
 |---|---|
-| Instalar dependencias | `npm install` |
+| Instalar dependencias | `pnpm install` |
 | Levantar solo la base de datos | `docker compose up -d --wait db` |
-| API en modo desarrollo | `npm run dev:api` |
-| Web en modo desarrollo | `npm run dev:web` |
+| API en modo desarrollo | `pnpm run dev:api` |
+| Web en modo desarrollo | `pnpm run dev:web` |
 | Todo en Docker (http://localhost:8080) | `docker compose up --build` |
 | Apagar los contenedores | `docker compose down` |
 | ⚠️ Apagar **y borrar la base de datos** | `docker compose down -v` |
-| Compilar la API | `npm run build -w apps/api` |
-| Revisar el código del front | `npm run lint -w apps/web` |
-| Aplicar migraciones existentes | `npx prisma migrate deploy` *(en `apps/api`)* |
-| Crear una migración tras cambiar el esquema | `npx prisma migrate dev --name <nombre>` *(en `apps/api`)* |
-| Regenerar el cliente de Prisma | `npx prisma generate` *(en `apps/api`)* |
-| Explorar los datos en el navegador | `npx prisma studio` *(en `apps/api`)* |
+| Compilar la API | `pnpm --filter ./apps/api run build` |
+| Revisar el código del front | `pnpm --filter ./apps/web run lint` |
+| Aplicar migraciones existentes | `pnpm exec prisma migrate deploy` *(en `apps/api`)* |
+| Crear una migración tras cambiar el esquema | `pnpm exec prisma migrate dev --name <nombre>` *(en `apps/api`)* |
+| Regenerar el cliente de Prisma | `pnpm exec prisma generate` *(en `apps/api`)* |
+| Explorar los datos en el navegador | `pnpm exec prisma studio` *(en `apps/api`)* |
 | Consola de MySQL | `docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" newenken'` |
 | Backup de la base | `docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" newenken' > backup.sql` |
 | Restaurar un backup | `docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" newenken' < backup.sql` |
@@ -149,3 +149,20 @@ Los `.env` **nunca se suben a Git**. La plantilla pública es `.env.example`.
 - Cada cambio en `schema.prisma` va acompañado de su migración, y la carpeta `prisma/migrations` se sube a Git.
 - Los nombres de modelos, atributos y variables en el código están en **inglés**. La interfaz y la documentación, en español.
 - Todo lo que se haga en Oracle Cloud usa **únicamente** recursos Always Free (ver [CLAUDE.md](CLAUDE.md)).
+
+
+## Puesta en marcha local (resumen)
+
+```bash
+pnpm install
+pnpm run db:up        # levanta MySQL en Docker
+pnpm run db:migrate   # crea las tablas
+pnpm run db:seed      # carga el catálogo (110 productos y 8 mixes)
+pnpm run test:api     # tests del motor de precios
+pnpm run dev:api      # API en http://localhost:3000
+pnpm run dev:web      # web en http://localhost:5173
+```
+
+Requiere `apps/api/.env` (ver `apps/api/.env.example`).
+
+Endpoints: `GET /api/health`, `GET /api/settings`, `GET /api/catalog`.

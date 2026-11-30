@@ -8,3 +8,7 @@ apps/api/.agents
 apps/api/.claude
 apps/api/.windsurf
 apps/api/skills-lock.json
+
+# Dejar ignorados los lockfiles de otros gestores
+package-lock.json
+yarn.lock

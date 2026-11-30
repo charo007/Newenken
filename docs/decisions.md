@@ -8,7 +8,7 @@ Registro de las decisiones importantes del proyecto, con el motivo de cada una. 
 |---|---|---|---|
 | 1 | **TypeScript en todo el proyecto** (front y back) | Un solo lenguaje. Los tipos (`Product`, `CustomerOrder`...) se pueden compartir. Despliegue liviano | .NET: excelente, pero no justifica sumar otro ecosistema para una app de este tamaño |
 | 2 | **Aplicación web instalable (PWA)** | Funciona en computadora, celular y tablet con un solo código | App nativa por plataforma |
-| 3 | **Monorepo con npm workspaces** (`apps/api`, `apps/web`) | Un solo repositorio, una sola instalación de dependencias y un solo pipeline | Dos repositorios separados |
+| 3 | **Monorepo con pnpm workspaces** (`apps/api`, `apps/web`) | Un solo repositorio, una sola instalación de dependencias y un solo pipeline | Dos repositorios separados |
 | 4 | **React + Vite** para el front | Ecosistema amplio y herramientas ágiles | — |
 | 5 | **Fastify** para la API | Simple y rápido, adecuado al tamaño del proyecto | NestJS: más estructura, pero más pesado para empezar |
 | 6 | **MySQL 8.4** | Decisión inicial del proyecto; cubre sobradamente la necesidad | PostgreSQL |

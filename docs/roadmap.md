@@ -7,7 +7,7 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 ## Fase 0: entorno y base de datos ✅
 
 - ✅ Entorno de desarrollo en Fedora: Git, SSH, Node 26 con nvm, Docker
-- ✅ Monorepo con npm workspaces (`apps/api`, `apps/web`)
+- ✅ Monorepo con pnpm workspaces (`apps/api`, `apps/web`)
 - ✅ API mínima con Fastify y endpoint `/api/health`
 - ✅ Front mínimo con React + Vite que consulta la API
 - ✅ Dockerfiles de la API y del front, con Caddy como servidor web y proxy
@@ -88,3 +88,4 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 | 2026-11-18 | Cuenta de Oracle Cloud creada. Se relevó el Excel y se definieron las reglas de negocio |
 | 2026-11-18 | Modelo de datos con Prisma y primera migración aplicada (`initial_model`) |
 | 2026-11-30 | Documentación inicial del proyecto |
+| 2026-11-30 | Página de Productos: tema claro, categorías plegables con un color propio y precios por peso en negrita |

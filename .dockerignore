@@ -1,6 +1,7 @@
-## Evita que copiemos basura a las imagenes
+## Evita que copiemos basura (y secretos) a las imágenes
 
 **/node_modules
 **/dist
+**/generated
+**/.env
 .git
-.env

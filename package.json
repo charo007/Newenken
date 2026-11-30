@@ -1,9 +1,13 @@
 {
   "name": "newenken",
   "private": true,
-  "workspaces": ["apps/*"],
   "scripts": {
-    "dev:api": "npm run dev -w apps/api",
-    "dev:web": "npm run dev -w apps/web"
+    "dev:api": "pnpm --filter ./apps/api run dev",
+    "dev:web": "pnpm --filter ./apps/web run dev",
+    "test:api": "pnpm --filter ./apps/api run test",
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "pnpm --filter ./apps/api run db:migrate",
+    "db:seed": "pnpm --filter ./apps/api run db:seed",
+    "db:studio": "pnpm --filter ./apps/api run db:studio"
   }
 }

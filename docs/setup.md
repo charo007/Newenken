@@ -27,7 +27,7 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 # cerrar y abrir la terminal
 nvm install 26
 node -v    # v26.x
-npm -v
+pnpm -v
 ```
 
 ### Docker
@@ -47,10 +47,10 @@ Si `docker compose` no existe, probar con `docker-compose` (con guion) en todos 
 ```bash
 git clone git@github.com:charo007/Newenken.git
 cd Newenken
-npm install
+pnpm install
 ```
 
-> Todos los comandos `npm` y `docker compose` se ejecutan desde la **raíz** del repositorio, salvo los de Prisma, que van en `apps/api`.
+> Todos los comandos `pnpm` y `docker compose` se ejecutan desde la **raíz** del repositorio, salvo los de Prisma, que van en `apps/api`.
 
 ## 3. Configuración
 
@@ -85,8 +85,8 @@ Usar una contraseña solo con letras y números: símbolos como `@ : / #` rompen
 ```bash
 docker compose up -d --wait db       # levanta MySQL y espera a que esté listo
 cd apps/api
-npx prisma migrate deploy            # aplica las migraciones existentes
-npx prisma generate                  # genera el cliente de Prisma
+pnpm exec prisma migrate deploy            # aplica las migraciones existentes
+pnpm exec prisma generate                  # genera el cliente de Prisma
 cd ../..
 ```
 
@@ -105,15 +105,15 @@ Tienen que aparecer **15 filas**: las 14 tablas del modelo (ver [database.md](da
 Recarga automática al guardar. Necesita la base de datos levantada (paso 4).
 
 ```bash
-npm run dev:api     # terminal 1
-npm run dev:web     # terminal 2
+pnpm run dev:api     # terminal 1
+pnpm run dev:web     # terminal 2
 ```
 
 | Servicio | URL |
 |---|---|
 | Web | http://localhost:5173 |
 | API (estado) | http://localhost:3000/api/health |
-| Prisma Studio (`npx prisma studio` en `apps/api`) | http://localhost:5555 |
+| Prisma Studio (`pnpm exec prisma studio` en `apps/api`) | http://localhost:5555 |
 
 En desarrollo, Vite reenvía `/api` a `localhost:3000` (configurado en `apps/web/vite.config.ts`).
 
@@ -137,11 +137,11 @@ Debe responder `HTTP/1.1 200 OK` con `{"status":"ok","time":"..."}`. En el naveg
 
 | Síntoma | Causa y solución |
 |---|---|
-| `npm error No workspaces found` | Se ejecutó desde una subcarpeta. Volver a la raíz del repositorio |
+| `ERR_PNPM_NO_PKG_MANIFEST` | Se ejecutó desde una subcarpeta. Volver a la raíz del repositorio |
 | `ENOENT ... package.json` en la raíz | Falta el `package.json` raíz o se está en otra carpeta. Verificar con `ls` |
 | `permission denied ... docker.sock` | El usuario todavía no está en el grupo `docker`. Cerrar sesión y volver a entrar |
 | `Can't reach database server` | MySQL no está levantado. Ejecutar `docker compose up -d --wait db` |
 | `Authentication failed` | La contraseña de `apps/api/.env` no coincide con la de la raíz, o quedó un volumen viejo (ver abajo) |
 | Cambié `MYSQL_ROOT_PASSWORD` y no toma efecto | MySQL solo aplica la contraseña al crear el volumen. Si no hay datos importantes: `docker compose down -v` y volver a levantar. **Esto borra la base** |
 | Puerto 3306, 3000, 5173 u 8080 ocupado | Hay otro programa usándolo. Cerrarlo o cambiar el puerto en `docker-compose.yml` |
-| El `docker compose up` falla al construir con `npm ci` | Falta o está desactualizado el `package-lock.json`. Ejecutar `npm install` y subir el cambio |
+| El `docker compose up` falla al construir con `pnpm install --frozen-lockfile` | Falta o está desactualizado el `pnpm-lock.yaml`. Ejecutar `pnpm install` y subir el cambio |
