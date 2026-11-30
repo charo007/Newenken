@@ -4,7 +4,14 @@
 import type { CatalogDto } from './dto/catalog.dto'
 import type { ApiErrorDto } from './dto/error.dto'
 import type { HealthDto } from './dto/health.dto'
-import type { UpdateCostsResultDto, UpdateProductCostDto, UpdateProductCostsDto } from './dto/product.dto'
+import type {
+  PricePreviewDto,
+  PricePreviewQueryDto,
+  UpdateProductCostDto,
+  UpdateProductCostsDto,
+  UpdateProductMarginsDto,
+  UpdateResultDto,
+} from './dto/product.dto'
 
 /** Type guard: si devuelve true, TypeScript trata a `body` como ApiErrorDto. */
 function isApiError(body: unknown): body is ApiErrorDto {
@@ -24,8 +31,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
-function getJson<T>(url: string): Promise<T> {
-  return request<T>(url)
+function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(url, { signal })
 }
 
 function patchJson<T>(url: string, body: unknown): Promise<T> {
@@ -41,8 +48,24 @@ export const fetchHealth = () => getJson<HealthDto>('/api/health')
 
 /** Cambia el precio de lista de UN producto. */
 export const updateProductCost = (id: number, body: UpdateProductCostDto) =>
-  patchJson<UpdateCostsResultDto>(`/api/products/${id}/cost`, body)
+  patchJson<UpdateResultDto>(`/api/products/${id}/cost`, body)
 
 /** Cambio masivo: manda solo los productos que cambiaron, en un único pedido. */
 export const updateProductCosts = (body: UpdateProductCostsDto) =>
-  patchJson<UpdateCostsResultDto>('/api/products/costs', body)
+  patchJson<UpdateResultDto>('/api/products/costs', body)
+
+/** Cambia los márgenes propios de un producto (null = margen general). */
+export const updateProductMargins = (id: number, body: UpdateProductMarginsDto) =>
+  patchJson<UpdateResultDto>(`/api/products/${id}/margins`, body)
+
+/**
+ * Precios que tendría un producto con otros márgenes, sin guardar nada.
+ * `signal` permite cancelar el pedido si ya no sirve (por ejemplo, porque se siguió escribiendo).
+ */
+export function fetchPricePreview(id: number, query: PricePreviewQueryDto, signal?: AbortSignal) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, value) // sin esto se mandaría el texto "undefined"
+  }
+  return getJson<PricePreviewDto>(`/api/products/${id}/price-preview?${params}`, signal)
+}

@@ -29,6 +29,8 @@ Registro de las decisiones importantes del proyecto, con el motivo de cada una. 
 | 26 | **DTOs explícitos en la API y en el front** (`src/dto/` en cada app, uno copia del otro) | Se lee en un solo lugar qué manda y qué recibe cada endpoint. TypeScript no verifica el JSON que llega por la red, así que los tipos tienen que coincidir a mano |
 | 27 | **El cambio masivo manda solo los productos modificados**, en una transacción | Menos datos para procesar, no se pisan precios que no se tocaron y se guardan todos o ninguno |
 | 28 | **El precio de lista de un mix no se edita** (ni en el front ni en la API) | Es el promedio de sus ingredientes: se actualiza solo |
+| 29 | **La vista previa de precios la calcula la API** (`GET /api/products/:id/price-preview`), no el front | El cálculo vive en un solo lugar (`lib/catalog-pricing.ts`), así la vista previa siempre coincide con lo que se guarda |
+| 30 | **Margen propio vacío = margen general**; escrito queda fijo aunque coincida con el general | Permite fijar el margen de un producto aunque después cambie el general |
 
 ## Reglas de negocio
 

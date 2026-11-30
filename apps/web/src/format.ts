@@ -48,3 +48,21 @@ export function toMoneyInput(cost: number | null): string {
   if (cost === null) return ''
   return cost.toFixed(2).replace(/\.00$/, '').replace('.', ',')
 }
+
+/** Lo que escribió el usuario en un input de margen. */
+export type PercentInput =
+  | { kind: 'general' } // vacío → usar el margen general
+  | { kind: 'own'; value: string } // "35" o "35,5" → "35.5", listo para la API
+  | { kind: 'invalid' }
+
+/** Lee un porcentaje escrito a mano: acepta "35", "35,5", "35.5" y "35 %". */
+export function parsePercentInput(text: string): PercentInput {
+  const t = text.trim().replace('%', '').trim().replace(',', '.')
+  if (t === '') return { kind: 'general' }
+  return /^\d{1,3}(\.\d{1,2})?$/.test(t) ? { kind: 'own', value: t } : { kind: 'invalid' }
+}
+
+/** Margen → texto para precargar un input: 35 → "35", 35.5 → "35,5", null → "". */
+export function toPercentInput(margin: number | null): string {
+  return margin === null ? '' : percent.format(margin).replace(/\./g, '')
+}

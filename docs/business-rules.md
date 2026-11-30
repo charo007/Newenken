@@ -52,7 +52,11 @@ Ejemplos: $7.565 → $7.570 → **$7.600** · $5.021 → $5.030 → **$5.000** �
 
 Valores iniciales de los márgenes generales (`Settings`): **kilo 30 %, medio 40 %, cuarto 45 %, unidad 30 %**. Los márgenes del medio y el cuarto son mayores porque fraccionar lleva trabajo.
 
-**Márgenes por producto:** cualquier producto puede tener sus propios márgenes (botón de editar). Si un margen del producto está vacío, se usa el general.
+**Márgenes por producto:** cualquier producto (también los mixes) puede tener sus propios márgenes, cada presentación por separado. Se editan con el botón **%** de la fila, que abre los márgenes de kilo, medio y cuarto (o de unidad) debajo de cada columna:
+- Un margen **vacío** usa el general (el placeholder muestra cuál es). "Usar el general" vacía todos.
+- Un margen **escrito** queda fijo para ese producto, aunque sea igual al general: si después cambia el general, este no se mueve.
+- Mientras se escribe se ve el precio de venta que quedaría, calculado por la API con las mismas reglas que el catálogo. No se guarda nada hasta apretar Guardar.
+- En la tabla, cada precio con margen propio muestra su porcentaje debajo.
 
 **La bolsa:** su costo es el de los insumos marcados para sumarse al precio (ver [Compra extra](#compra-extra)). Es el mismo en kilo, medio y cuarto. Los productos con `usesBag = false` no la suman.
 

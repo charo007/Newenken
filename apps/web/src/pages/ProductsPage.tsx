@@ -4,6 +4,8 @@ import type { CatalogProductDto, MarginsDto } from '../dto/catalog.dto'
 import type { ProductCostChangeDto } from '../dto/product.dto'
 import { formatMargin, formatMoney, normalize, parseMoneyInput, toMoneyInput } from '../format'
 import { useCatalog } from '../useCatalog'
+import { MarginEditorRow } from './MarginEditorRow'
+import { StableLabel } from '../components/StableLabel'
 
 // Un color por categoría (pastel, para que el texto negro se lea bien).
 const CATEGORY_COLORS = [
@@ -51,13 +53,21 @@ function evaluateDraft(product: CatalogProductDto, draft: string | undefined): D
   return Number(cost) === product.cost ? { kind: 'unchanged' } : { kind: 'changed', cost }
 }
 
-/** Precio con el margen del producto debajo, sólo si difiere del general (el del encabezado). */
-function PriceCell({ price, margin, general }: { price: number | null; margin: number; general?: number }) {
-  const differs = general !== undefined && margin !== general
+/**
+ * Precio de venta. Si esa presentación tiene margen propio, se muestra debajo
+ * (aunque coincida con el general: igual queda fijo si el general cambia).
+ */
+function PriceCell({ price, ownMargin }: { price: number | null; ownMargin: number | null }) {
   return (
     <td className="num strong">
       {formatMoney(price)}
-      {differs && <div className="own-margin">{formatMargin(margin)}</div>}
+      {ownMargin !== null && (
+        <div>
+          <span className="own-margin" title="Margen propio de este producto">
+            {formatMargin(ownMargin)}
+          </span>
+        </div>
+      )}
     </td>
   )
 }
@@ -181,12 +191,14 @@ function CostCell({ product, onSaved }: { product: CatalogProductDto; onSaved: (
             product.cost !== null && <div className="calc-note">Antes: {formatMoney(product.cost)}</div>
           )}
         </div>
-        <button type="submit" className="btn small primary" disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button type="button" className="btn small ghost" disabled={saving} onClick={close}>
-          Cancelar
-        </button>
+        <div className="btn-pair">
+          <button type="submit" className="btn small primary" disabled={saving}>
+            <StableLabel current={saving ? 'Guardando…' : 'Guardar'} all={['Guardar', 'Guardando…']} />
+          </button>
+          <button type="button" className="btn small ghost" disabled={saving} onClick={close}>
+            Cancelar
+          </button>
+        </div>
       </form>
     </td>
   )
@@ -226,19 +238,38 @@ function BulkCostCell({
   )
 }
 
+/** Estado del editor de márgenes de una fila. */
+type MarginsState = 'closed' | 'open' | 'leaving'
+
 interface ProductRowProps {
   product: CatalogProductDto
-  general?: MarginsDto
+  general: MarginsDto
   bulk: boolean
   leaving: boolean
   draft: string | undefined
   onDraftChange: (id: number, value: string) => void
   onSaved: () => void
+  margins: MarginsState
+  onToggleMargins: (id: number) => void
+  onCloseMargins: () => void
+  onMarginsLeft: (id: number) => void
 }
 
-function ProductRow({ product, general, bulk, leaving, draft, onDraftChange, onSaved }: ProductRowProps) {
+function ProductRow({
+  product,
+  general,
+  bulk,
+  leaving,
+  draft,
+  onDraftChange,
+  onSaved,
+  margins,
+  onToggleMargins,
+  onCloseMargins,
+  onMarginsLeft,
+}: ProductRowProps) {
   const p = product.prices
-  const m = product.margins
+  const own = product.ownMargins
   const isMix = product.type === 'MIX'
 
   let costCell
@@ -246,30 +277,62 @@ function ProductRow({ product, general, bulk, leaving, draft, onDraftChange, onS
   else if (bulk) costCell = <BulkCostCell product={product} draft={draft} leaving={leaving} onChange={onDraftChange} />
   else costCell = <CostCell product={product} onSaved={onSaved} />
 
+  // Devuelve dos filas (la del producto y, si está abierto, el editor de márgenes):
+  // una tabla no admite un <div> entre filas, así que se agrupan con un fragmento <>…</>.
   return (
-    <tr>
-      <td className="name">
-        {product.name}
-        {product.hasCustomMargins && <span className="badge alt">Margen propio</span>}
-        {isMix && product.ingredients.length > 0 && (
-          <div className="ingredients">{product.ingredients.join(' · ')}</div>
-        )}
-      </td>
-      {costCell}
-      {product.cost === null || p === null ? (
-        <td className="num muted" colSpan={product.measure === 'UNIT' ? 1 : 3}>
-          Sin precio
+    <>
+      <tr>
+        <td className="name">
+          {product.name}
+          {isMix && product.ingredients.length > 0 && (
+            <div className="ingredients">{product.ingredients.join(' · ')}</div>
+          )}
         </td>
-      ) : product.measure === 'UNIT' ? (
-        <PriceCell price={p.unit} margin={m.unit} general={general?.kilo} />
-      ) : (
-        <>
-          <PriceCell price={p.kilo} margin={m.kilo} general={general?.kilo} />
-          <PriceCell price={p.half} margin={m.half} general={general?.half} />
-          <PriceCell price={p.quarter} margin={m.quarter} general={general?.quarter} />
-        </>
+        {costCell}
+        {product.cost === null || p === null ? (
+          <td className="num muted" colSpan={3}>
+            Sin precio
+          </td>
+        ) : product.measure === 'UNIT' ? (
+          // Por unidad hay un solo precio (bajo Kilo); las celdas vacías mantienen las columnas en su lugar.
+          <>
+            <PriceCell price={p.unit} ownMargin={own.unit} />
+            <td />
+            <td />
+          </>
+        ) : (
+          <>
+            <PriceCell price={p.kilo} ownMargin={own.kilo} />
+            <PriceCell price={p.half} ownMargin={own.half} />
+            <PriceCell price={p.quarter} ownMargin={own.quarter} />
+          </>
+        )}
+        <td className="actions">
+          {!bulk && (
+            <button
+              type="button"
+              className={`icon-btn margin-btn${margins !== 'closed' ? ' active' : ''}`}
+              onClick={() => onToggleMargins(product.id)}
+              aria-expanded={margins === 'open'}
+              aria-label={`Editar margen de ${product.name}`}
+              title="Editar margen"
+            >
+              %
+            </button>
+          )}
+        </td>
+      </tr>
+      {margins !== 'closed' && (
+        <MarginEditorRow
+          product={product}
+          general={general}
+          leaving={margins === 'leaving'}
+          onClose={onCloseMargins}
+          onLeft={() => onMarginsLeft(product.id)}
+          onSaved={onSaved}
+        />
       )}
-    </tr>
+    </>
   )
 }
 
@@ -288,6 +351,8 @@ export function ProductsPage() {
   /** Lo que se escribió en cada input, por id de producto. Solo están los que se tocaron. */
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [savingAll, setSavingAll] = useState(false)
+  /** Editor de márgenes abierto (uno solo a la vez). `leaving` = se está cerrando con animación. */
+  const [marginsEditor, setMarginsEditor] = useState<{ id: number; leaving: boolean } | null>(null)
   const [bulkError, setBulkError] = useState<string | null>(null)
 
   const categories = useMemo(() => {
@@ -337,7 +402,16 @@ export function ProductsPage() {
     setBulkError(null)
   }
 
+  /** El mismo botón abre y cierra. Si había otro editor abierto, se reemplaza. */
+  const toggleMargins = (id: number) =>
+    setMarginsEditor((prev) => (prev?.id === id ? { id, leaving: true } : { id, leaving: false }))
+  const closeMargins = () => setMarginsEditor((prev) => prev && { ...prev, leaving: true })
+  /** Terminó la animación de salida: recién ahí se saca la sub-fila. */
+  const onMarginsLeft = (id: number) =>
+    setMarginsEditor((prev) => (prev?.id === id && prev.leaving ? null : prev))
+
   const startBulk = () => {
+    setMarginsEditor(null)
     setDrafts({})
     setBulkError(null)
     setBulkPhase('on')
@@ -406,6 +480,7 @@ export function ProductsPage() {
       </div>
     )
   }
+  if (!catalog) return null // no pasa nunca (lo cubren los casos de arriba), pero así TypeScript sabe que hay catálogo
 
   return (
     <section className={returning ? 'returning' : undefined}>
@@ -476,6 +551,9 @@ export function ProductsPage() {
                         <th className="num">
                           Cuarto <span className="th-margin">{formatMargin(catalog?.margins.quarter)}</span>
                         </th>
+                        <th className="actions">
+                          <span className="sr-only">Margen</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -483,12 +561,18 @@ export function ProductsPage() {
                         <ProductRow
                           key={p.id}
                           product={p}
-                          general={catalog?.margins}
+                          general={catalog.margins}
                           bulk={bulk}
                           leaving={leaving}
                           draft={drafts[p.id]}
                           onDraftChange={setDraft}
                           onSaved={reload}
+                          margins={
+                            marginsEditor?.id === p.id ? (marginsEditor.leaving ? 'leaving' : 'open') : 'closed'
+                          }
+                          onToggleMargins={toggleMargins}
+                          onCloseMargins={closeMargins}
+                          onMarginsLeft={onMarginsLeft}
                         />
                       ))}
                     </tbody>
@@ -519,7 +603,7 @@ export function ProductsPage() {
             <div className="muted">Se guardan solo los precios que cambies. Los mixes se recalculan solos.</div>
             {bulkError && <div className="field-error">{bulkError}</div>}
           </div>
-          <div className="bulk-actions">
+          <div className="bulk-actions btn-pair">
             <button type="button" className="btn ghost" onClick={cancelBulk} disabled={savingAll || leaving}>
               Cancelar
             </button>
@@ -529,7 +613,10 @@ export function ProductsPage() {
               onClick={() => void saveAll()}
               disabled={savingAll || leaving || changes.length === 0}
             >
-              {savingAll ? 'Guardando…' : 'Guardar cambios'}
+              <StableLabel
+                current={savingAll ? 'Guardando…' : 'Guardar cambios'}
+                all={['Guardar cambios', 'Guardando…']}
+              />
             </button>
           </div>
         </div>

@@ -20,6 +20,14 @@ export interface PricesDto {
   unit: number | null
 }
 
+/** Márgenes propios de un producto, en %. null = usa el margen general. */
+export interface OwnMarginsDto {
+  kilo: number | null
+  half: number | null
+  quarter: number | null
+  unit: number | null
+}
+
 export interface CatalogProductDto {
   id: number
   name: string
@@ -30,7 +38,8 @@ export interface CatalogProductDto {
   cost: number | null
   /** Márgenes que se aplican: los propios del producto o los generales. */
   margins: MarginsDto
-  hasCustomMargins: boolean
+  /** Cuáles de esos márgenes son propios del producto (los demás son null). */
+  ownMargins: OwnMarginsDto
   /** null si el producto todavía no tiene costo. */
   prices: PricesDto | null
   /** Nombres de los ingredientes (solo en los mixes). */

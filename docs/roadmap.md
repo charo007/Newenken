@@ -28,7 +28,7 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 
 ## Fase 2: catálogo y compras ⏳
 
-- 🚧 Pantalla **Productos**: tablas por categoría ✅, edición del precio de lista (individual y masiva) ✅, alta de productos y margen propio por producto ⏳
+- 🚧 Pantalla **Productos**: tablas por categoría ✅, edición del precio de lista (individual y masiva) ✅, margen propio por producto con vista previa del precio ✅, alta de productos ⏳
 - ⏳ Pantalla **Compras**: armar la compra, resumen y total, envío y extras, confirmar y sumar al stock
 - ⏳ Reparto del envío y los extras por valor al confirmar
 - ⏳ Solapa **Compra extra** e insumos (bolsas)
@@ -91,3 +91,4 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 | 2026-11-30 | Página de Productos: tema claro, categorías plegables con un color propio y precios por peso en negrita |
 | 2026-11-30 | Redondeo de precios definido: hacia arriba a la decena y después a la centena (menos de $50 baja, más sube, $50 queda) |
 | 2026-11-30 | Edición del precio de lista: de a un producto o cambio masivo (solo se envían los modificados). DTOs explícitos en API y front. Arreglado el listado de ingredientes de los mixes |
+| 2026-11-30 | Margen propio por producto: se edita por presentación desde la tabla, con vista previa del precio de venta calculada por la API |
