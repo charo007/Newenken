@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+
+# Seguridad: pnpm NO ejecuta scripts de instalación de las dependencias,
+# salvo los de esta lista (los mínimos que necesitamos).
+onlyBuiltDependencies:
+  - esbuild
+  - prisma
+  - '@prisma/engines'
+
+# No instalar versiones publicadas hace menos de 24 hs (frena paquetes maliciosos recién subidos).
+# En minutos. Requiere pnpm 10.16 o superior.
+minimumReleaseAge: 1440
