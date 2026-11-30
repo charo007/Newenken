@@ -3,3 +3,8 @@ dist
 .env
 *.log
 apps/api/generated
+# Guías para asistentes de IA que genera "prisma init"
+apps/api/.agents
+apps/api/.claude
+apps/api/.windsurf
+apps/api/skills-lock.json
