@@ -4,6 +4,7 @@
 import type { CatalogDto } from './dto/catalog.dto'
 import type { ApiErrorDto } from './dto/error.dto'
 import type { HealthDto } from './dto/health.dto'
+import type { StockDto } from './dto/stock.dto'
 import type {
   PricePreviewDto,
   PricePreviewQueryDto,
@@ -45,6 +46,7 @@ function patchJson<T>(url: string, body: unknown): Promise<T> {
 
 export const fetchCatalog = () => getJson<CatalogDto>('/api/catalog')
 export const fetchHealth = () => getJson<HealthDto>('/api/health')
+export const fetchStock = () => getJson<StockDto>('/api/stock')
 
 /** Cambia el precio de lista de UN producto. */
 export const updateProductCost = (id: number, body: UpdateProductCostDto) =>

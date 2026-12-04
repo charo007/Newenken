@@ -186,3 +186,8 @@ th.actions, td.actions { width: 1%; padding-left: 4px; text-align: center; }
 .stable-label { display: inline-grid; }
 .stable-label > span { grid-area: 1 / 1; }
 .stable-label > .hidden { visibility: hidden; }
+
+/* Stock */
+/* Producto sin stock: rojo y negrita para que salte a la vista. */
+.out-of-stock { color: var(--bad); font-weight: 700; }
+.stock-table th.num, .stock-table td.num { width: 9em; }

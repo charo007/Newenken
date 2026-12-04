@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import './App.css'
 import { ProductsPage } from './pages/ProductsPage'
+import { StockPage } from './pages/StockPage'
 import { useHealth } from './useHealth'
 
 const STATUS_LABEL = {
@@ -9,10 +11,20 @@ const STATUS_LABEL = {
   'api-down': 'API sin conexión',
 } as const
 
-const TABS = ['Stock', 'Compras', 'Pedidos', 'Estadísticas']
+/** Pestañas que ya funcionan. */
+const PAGES = [
+  { id: 'products', label: 'Productos' },
+  { id: 'stock', label: 'Stock y compras' },
+] as const
+
+type PageId = (typeof PAGES)[number]['id']
+
+/** Pestañas que todavía no están hechas. */
+const UPCOMING = ['Pedidos', 'Estadísticas']
 
 export default function App() {
   const health = useHealth()
+  const [page, setPage] = useState<PageId>('products')
   return (
     <div className="app">
       <header className="topbar">
@@ -22,18 +34,24 @@ export default function App() {
         </span>
       </header>
       <nav className="tabs" aria-label="Secciones">
-        <button className="tab active" type="button">
-          Productos
-        </button>
-        {TABS.map((t) => (
+        {PAGES.map((p) => (
+          <button
+            className={`tab${page === p.id ? ' active' : ''}`}
+            type="button"
+            key={p.id}
+            aria-current={page === p.id ? 'page' : undefined}
+            onClick={() => setPage(p.id)}
+          >
+            {p.label}
+          </button>
+        ))}
+        {UPCOMING.map((t) => (
           <button className="tab" type="button" key={t} disabled title="Próximamente">
             {t}
           </button>
         ))}
       </nav>
-      <main>
-        <ProductsPage />
-      </main>
+      <main>{page === 'products' ? <ProductsPage /> : <StockPage />}</main>
     </div>
   )
 }

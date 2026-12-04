@@ -1,22 +1,14 @@
-import { useMemo, useState, type AnimationEvent, type CSSProperties } from 'react'
+import { useMemo, useState, type AnimationEvent } from 'react'
 import { updateProductCost, updateProductCosts } from '../api'
 import type { CatalogProductDto, MarginsDto } from '../dto/catalog.dto'
 import type { ProductCostChangeDto } from '../dto/product.dto'
-import { formatMargin, formatMoney, normalize, parseMoneyInput, toMoneyInput } from '../format'
+import { formatMargin, formatMoney, parseMoneyInput, toMoneyInput } from '../format'
 import { useCatalog } from '../useCatalog'
+import { useCategoryView } from '../useCategoryView'
 import { MarginEditorRow } from './MarginEditorRow'
+import { CategorySection } from '../components/CategorySection'
+import { CategoryToolbar } from '../components/CategoryToolbar'
 import { SaveCancelButtons } from '../components/SaveCancelButtons'
-
-// Un color por categoría: los pasteles de la marca (ver index.css y newenken-identidad-visual.md).
-// Van siempre con texto verde pino encima.
-const CATEGORY_COLORS = [
-  'var(--nw-damasco)',
-  'var(--nw-pistacho)',
-  'var(--nw-almendra)',
-  'var(--nw-mani)',
-  'var(--nw-pasa)',
-  'var(--nw-kraft)',
-]
 
 const MIX_COST_HINT = 'El precio de lista de un mix es el promedio de sus ingredientes: no se edita.'
 
@@ -330,9 +322,8 @@ function ProductRow({
 
 export function ProductsPage() {
   const { catalog, error, loading, reload } = useCatalog()
-  const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<Set<number>>(() => new Set())
-  const searching = query.trim() !== ''
+  const view = useCategoryView(catalog?.categories)
+  const { categories } = view
 
   // Cambio masivo. El estado vive en la página porque "Guardar cambios" necesita ver todas las celdas.
   const [bulkPhase, setBulkPhase] = useState<BulkPhase>('off')
@@ -348,18 +339,6 @@ export function ProductsPage() {
   const [bulkError, setBulkError] = useState<string | null>(null)
   /** true mientras la barra pregunta si se descartan los precios editados. */
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-
-  const categories = useMemo(() => {
-    if (!catalog) return []
-    const q = normalize(query.trim())
-    return catalog.categories
-      .map((c, index) => ({
-        ...c,
-        color: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
-        products: q ? c.products.filter((p) => normalize(p.name).includes(q)) : c.products,
-      }))
-      .filter((c) => c.products.length > 0)
-  }, [catalog, query])
 
   const productsById = useMemo(
     () => new Map((catalog?.categories ?? []).flatMap((c) => c.products).map((p) => [p.id, p] as const)),
@@ -379,16 +358,6 @@ export function ProductsPage() {
     }
     return { changes, invalidCount }
   }, [drafts, productsById])
-
-  const toggle = (id: number) =>
-    setOpen((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  const expandAll = () => setOpen(new Set(catalog?.categories.map((c) => c.id)))
-  const collapseAll = () => setOpen(new Set())
 
   const setDraft = (id: number, value: string) => {
     // En React no se modifica el estado: se arma un objeto nuevo con el valor cambiado.
@@ -413,10 +382,9 @@ export function ProductsPage() {
     setBulkPhase('on')
     // Se despliegan solo las categorías con algún producto editable: los mixes no se tocan acá.
     // Las demás quedan como estaban.
-    const editable = (catalog?.categories ?? [])
-      .filter((c) => c.products.some((p) => p.type !== 'MIX'))
-      .map((c) => c.id)
-    setOpen((prev) => new Set([...prev, ...editable]))
+    view.expand(
+      (catalog?.categories ?? []).filter((c) => c.products.some((p) => p.type !== 'MIX')).map((c) => c.id),
+    )
   }
 
   /** Empieza la salida animada; el cierre real lo hace finishBulk cuando termina la animación de la barra. */
@@ -491,105 +459,75 @@ export function ProductsPage() {
 
   return (
     <section className={returning ? 'returning' : undefined}>
-      <div className="toolbar">
-        <input
-          type="search"
-          placeholder="Buscar producto…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Buscar producto"
-        />
-        <div className="toolbar-actions">
-          <button type="button" className="btn" onClick={expandAll}>
-            Desplegar todo
+      <CategoryToolbar
+        query={view.query}
+        onQueryChange={view.setQuery}
+        onExpandAll={view.expandAll}
+        onCollapseAll={view.collapseAll}
+      >
+        {!bulk && (
+          <button type="button" className="btn primary" onClick={startBulk}>
+            Editar precios de lista
           </button>
-          <button type="button" className="btn" onClick={collapseAll}>
-            Plegar todo
-          </button>
-          {!bulk && (
-            <button type="button" className="btn primary" onClick={startBulk}>
-              Editar precios de lista
-            </button>
-          )}
-          <span className="muted">Bolsa: {formatMoney(catalog?.bagCost)}</span>
-        </div>
-      </div>
+        )}
+        <span className="muted">Bolsa: {formatMoney(catalog?.bagCost)}</span>
+      </CategoryToolbar>
 
       {error && catalog && <p className="state error">No se pudo actualizar el catálogo: {error}</p>}
       {categories.length === 0 && <p className="state">No hay productos que coincidan.</p>}
 
-      {categories.map((c) => {
-        const isOpen = searching || open.has(c.id)
-        return (
-          <div
-            className={`category${isOpen ? ' open' : ''}`}
-            key={c.id}
-            style={{ '--cat': c.color } as CSSProperties}
-          >
-            <h2>
-              <button
-                type="button"
-                className="category-toggle"
-                aria-expanded={isOpen}
-                onClick={() => toggle(c.id)}
-                disabled={searching}
-              >
-                <span className="arrow" aria-hidden="true">
-                  ▸
-                </span>
-                {c.name}
-                <span className="count">{c.products.length}</span>
-              </button>
-            </h2>
-            <div className="collapse" inert={!isOpen}>
-              <div className="collapse-inner">
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Producto</th>
-                        <th className="num">Precio de lista</th>
-                        <th className="num">
-                          Kilo <span className="th-margin">{formatMargin(catalog?.margins.kilo)}</span>
-                        </th>
-                        <th className="num">
-                          Medio <span className="th-margin">{formatMargin(catalog?.margins.half)}</span>
-                        </th>
-                        <th className="num">
-                          Cuarto <span className="th-margin">{formatMargin(catalog?.margins.quarter)}</span>
-                        </th>
-                        <th className="actions">
-                          <span className="sr-only">Margen</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {c.products.map((p) => (
-                        <ProductRow
-                          key={p.id}
-                          product={p}
-                          general={catalog.margins}
-                          bulk={bulk}
-                          leaving={leaving}
-                          draft={drafts[p.id]}
-                          onDraftChange={setDraft}
-                          onSaved={reload}
-                          margins={
-                            marginsEditor?.id === p.id ? (marginsEditor.leaving ? 'leaving' : 'open') : 'closed'
-                          }
-                          onToggleMargins={toggleMargins}
-                          onCloseMargins={closeMargins}
-                          onMarginsLeft={onMarginsLeft}
-                        />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        )
-      })}
+      {categories.map((c) => (
+        <CategorySection
+          key={c.id}
+          name={c.name}
+          color={c.color}
+          count={c.products.length}
+          open={view.isOpen(c.id)}
+          onToggle={() => view.toggle(c.id)}
+          toggleDisabled={view.searching}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th className="num">Precio de lista</th>
+                <th className="num">
+                  Kilo <span className="th-margin">{formatMargin(catalog?.margins.kilo)}</span>
+                </th>
+                <th className="num">
+                  Medio <span className="th-margin">{formatMargin(catalog?.margins.half)}</span>
+                </th>
+                <th className="num">
+                  Cuarto <span className="th-margin">{formatMargin(catalog?.margins.quarter)}</span>
+                </th>
+                <th className="actions">
+                  <span className="sr-only">Margen</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.products.map((p) => (
+                <ProductRow
+                  key={p.id}
+                  product={p}
+                  general={catalog.margins}
+                  bulk={bulk}
+                  leaving={leaving}
+                  draft={drafts[p.id]}
+                  onDraftChange={setDraft}
+                  onSaved={reload}
+                  margins={
+                    marginsEditor?.id === p.id ? (marginsEditor.leaving ? 'leaving' : 'open') : 'closed'
+                  }
+                  onToggleMargins={toggleMargins}
+                  onCloseMargins={closeMargins}
+                  onMarginsLeft={onMarginsLeft}
+                />
+              ))}
+            </tbody>
+          </table>
+        </CategorySection>
+      ))}
 
       {bulk && (
         <div

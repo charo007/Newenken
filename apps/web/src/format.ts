@@ -1,3 +1,5 @@
+import type { MeasureDto } from './dto/catalog.dto'
+
 const money = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
@@ -65,4 +67,14 @@ export function parsePercentInput(text: string): PercentInput {
 /** Margen → texto para precargar un input: 35 → "35", 35.5 → "35,5", null → "". */
 export function toPercentInput(margin: number | null): string {
   return margin === null ? '' : percent.format(margin).replace(/\./g, '')
+}
+
+const kilos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 })
+
+/**
+ * Cantidad de stock para mostrar. Por peso llega en gramos y se muestra en kilos
+ * (1 kg = 1000 g): 1250 → "1,25 kg". Por unidad: 3 → "3 u.".
+ */
+export function formatQuantity(quantity: number, measure: MeasureDto): string {
+  return measure === 'WEIGHT' ? `${kilos.format(quantity / 1000)} kg` : `${quantity} u.`
 }

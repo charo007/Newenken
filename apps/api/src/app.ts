@@ -3,6 +3,7 @@ import cors from '@fastify/cors'
 import { prisma } from './lib/prisma.js'
 import catalogRoutes from './routes/catalog.js'
 import productRoutes from './routes/products.js'
+import stockRoutes from './routes/stock.js'
 import type { HealthDto } from './dto/health.dto.js'
 
 export async function buildApp() {
@@ -24,6 +25,7 @@ export async function buildApp() {
 
   await app.register(catalogRoutes)
   await app.register(productRoutes)
+  await app.register(stockRoutes)
 
   app.addHook('onClose', async () => {
     await prisma.$disconnect()
