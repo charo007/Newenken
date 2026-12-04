@@ -4,7 +4,7 @@ import type { CatalogProductDto, MarginsDto } from '../dto/catalog.dto'
 import type { PricePreviewQueryDto, UpdateProductMarginsDto } from '../dto/product.dto'
 import { formatMoney, parsePercentInput, toPercentInput, type PercentInput } from '../format'
 import { usePricePreview } from '../usePricePreview'
-import { StableLabel } from '../components/StableLabel'
+import { SaveCancelButtons } from '../components/SaveCancelButtons'
 
 type MarginKey = 'kilo' | 'half' | 'quarter' | 'unit'
 
@@ -177,14 +177,13 @@ export function MarginEditorRow({ product, general, leaving, onClose, onLeft, on
         </>,
       )}
       {cell(
-        <div className="margins-actions btn-pair">
-          <button type="button" className="btn small primary" onClick={() => void save()} disabled={busy}>
-            <StableLabel current={saving ? 'Guardando…' : 'Guardar'} all={['Guardar', 'Guardando…']} />
-          </button>
-          <button type="button" className="btn small ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </button>
-        </div>,
+        <SaveCancelButtons
+          className="margins-actions"
+          saving={saving}
+          disabled={leaving}
+          onCancel={onClose}
+          onSave={() => void save()}
+        />,
         'num',
       )}
       {keys.map(inputCell)}

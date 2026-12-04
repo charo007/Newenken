@@ -5,18 +5,17 @@ import type { ProductCostChangeDto } from '../dto/product.dto'
 import { formatMargin, formatMoney, normalize, parseMoneyInput, toMoneyInput } from '../format'
 import { useCatalog } from '../useCatalog'
 import { MarginEditorRow } from './MarginEditorRow'
-import { StableLabel } from '../components/StableLabel'
+import { SaveCancelButtons } from '../components/SaveCancelButtons'
 
-// Un color por categoría (pastel, para que el texto negro se lea bien).
+// Un color por categoría: los pasteles de la marca (ver index.css y newenken-identidad-visual.md).
+// Van siempre con texto verde pino encima.
 const CATEGORY_COLORS = [
-  '#f4c27a',
-  '#a8d5a2',
-  '#9cc9e8',
-  '#f2a6a0',
-  '#c9b3e6',
-  '#f7e08a',
-  '#9fdccf',
-  '#e8b8d4',
+  'var(--nw-damasco)',
+  'var(--nw-pistacho)',
+  'var(--nw-almendra)',
+  'var(--nw-mani)',
+  'var(--nw-pasa)',
+  'var(--nw-kraft)',
 ]
 
 const MIX_COST_HINT = 'El precio de lista de un mix es el promedio de sus ingredientes: no se edita.'
@@ -191,14 +190,7 @@ function CostCell({ product, onSaved }: { product: CatalogProductDto; onSaved: (
             product.cost !== null && <div className="calc-note">Antes: {formatMoney(product.cost)}</div>
           )}
         </div>
-        <div className="btn-pair">
-          <button type="submit" className="btn small primary" disabled={saving}>
-            <StableLabel current={saving ? 'Guardando…' : 'Guardar'} all={['Guardar', 'Guardando…']} />
-          </button>
-          <button type="button" className="btn small ghost" disabled={saving} onClick={close}>
-            Cancelar
-          </button>
-        </div>
+        <SaveCancelButtons saving={saving} disabled={phase === 'leaving'} onCancel={close} />
       </form>
     </td>
   )
@@ -354,6 +346,8 @@ export function ProductsPage() {
   /** Editor de márgenes abierto (uno solo a la vez). `leaving` = se está cerrando con animación. */
   const [marginsEditor, setMarginsEditor] = useState<{ id: number; leaving: boolean } | null>(null)
   const [bulkError, setBulkError] = useState<string | null>(null)
+  /** true mientras la barra pregunta si se descartan los precios editados. */
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
 
   const categories = useMemo(() => {
     if (!catalog) return []
@@ -400,6 +394,7 @@ export function ProductsPage() {
     // En React no se modifica el estado: se arma un objeto nuevo con el valor cambiado.
     setDrafts((prev) => ({ ...prev, [id]: value }))
     setBulkError(null)
+    setConfirmingDiscard(false) // si vuelve a editar, se entiende que sigue editando
   }
 
   /** El mismo botón abre y cierra. Si había otro editor abierto, se reemplaza. */
@@ -414,6 +409,7 @@ export function ProductsPage() {
     setMarginsEditor(null)
     setDrafts({})
     setBulkError(null)
+    setConfirmingDiscard(false)
     setBulkPhase('on')
     // Se despliegan solo las categorías con algún producto editable: los mixes no se tocan acá.
     // Las demás quedan como estaban.
@@ -438,10 +434,21 @@ export function ProductsPage() {
     if (e.animationName === BAR_LEAVE_ANIMATION) finishBulk()
   }
 
+  /** Precios que se tocaron: los cambiados y los que tienen algo inválido escrito. */
+  const editedCount = changes.length + invalidCount
+
+  /**
+   * Cancelar: si no se editó nada, se cierra directo. Si hay precios editados, la barra
+   * pregunta ahí mismo (con botones "Seguir editando" / "Descartar", sin el cuadro del
+   * navegador, cuyos "Cancelar / Aceptar" se prestaban a confusión).
+   */
   const cancelBulk = () => {
-    if (changes.length > 0 && !window.confirm(`Se van a descartar ${plural(changes.length, 'cambio', 'cambios')}. ¿Seguro?`)) {
-      return
-    }
+    if (editedCount > 0) setConfirmingDiscard(true)
+    else closeBulk()
+  }
+
+  const discardBulk = () => {
+    setConfirmingDiscard(false)
     closeBulk()
   }
 
@@ -591,34 +598,49 @@ export function ProductsPage() {
           aria-label="Cambio masivo de precios de lista"
           onAnimationEnd={onBarAnimationEnd}
         >
-          <div className="bulk-status">
-            <strong>
-              {changes.length === 0
-                ? 'Sin cambios todavía'
-                : plural(changes.length, 'precio modificado', 'precios modificados')}
-            </strong>
-            {invalidCount > 0 && (
-              <span className="field-error"> · {plural(invalidCount, 'inválido', 'inválidos')}</span>
-            )}
-            <div className="muted">Se guardan solo los precios que cambies. Los mixes se recalculan solos.</div>
-            {bulkError && <div className="field-error">{bulkError}</div>}
-          </div>
-          <div className="bulk-actions btn-pair">
-            <button type="button" className="btn ghost" onClick={cancelBulk} disabled={savingAll || leaving}>
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => void saveAll()}
-              disabled={savingAll || leaving || changes.length === 0}
-            >
-              <StableLabel
-                current={savingAll ? 'Guardando…' : 'Guardar cambios'}
-                all={['Guardar cambios', 'Guardando…']}
+          {confirmingDiscard ? (
+            <>
+              <div className="bulk-status" role="alert">
+                <strong>¿Descartar {plural(editedCount, 'precio editado', 'precios editados')}?</strong>
+                <div className="muted">Los precios vuelven a como estaban y no se guarda nada.</div>
+              </div>
+              <SaveCancelButtons
+                className="bulk-actions"
+                saving={false}
+                disabled={leaving}
+                onCancel={() => setConfirmingDiscard(false)}
+                onSave={discardBulk}
+                saveLabel="Descartar"
+                cancelLabel="Seguir editando"
+                tone="danger"
+                reverse
               />
-            </button>
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="bulk-status">
+                <strong>
+                  {changes.length === 0
+                    ? 'Sin cambios todavía'
+                    : plural(changes.length, 'precio modificado', 'precios modificados')}
+                </strong>
+                {invalidCount > 0 && (
+                  <span className="field-error"> · {plural(invalidCount, 'inválido', 'inválidos')}</span>
+                )}
+                <div className="muted">Se guardan solo los precios que cambies. Los mixes se recalculan solos.</div>
+                {bulkError && <div className="field-error">{bulkError}</div>}
+              </div>
+              <SaveCancelButtons
+                className="bulk-actions"
+                saving={savingAll}
+                disabled={leaving}
+                saveDisabled={changes.length === 0}
+                onCancel={cancelBulk}
+                onSave={() => void saveAll()}
+                saveLabel="Guardar cambios"
+              />
+            </>
+          )}
         </div>
       )}
     </section>

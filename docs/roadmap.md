@@ -92,3 +92,4 @@ Qué está hecho, qué sigue y cómo fue avanzando el proyecto. Se actualiza al 
 | 2026-11-30 | Redondeo de precios definido: hacia arriba a la decena y después a la centena (menos de $50 baja, más sube, $50 queda) |
 | 2026-11-30 | Edición del precio de lista: de a un producto o cambio masivo (solo se envían los modificados). DTOs explícitos en API y front. Arreglado el listado de ingredientes de los mixes |
 | 2026-11-30 | Margen propio por producto: se edita por presentación desde la tabla, con vista previa del precio de venta calculada por la API |
+| 2026-12-03 | Colores y tipografías de la marca (Fraunces y DM Sans, paleta de los flyers). Botones Guardar/Cancelar más chicos y en un componente único (`SaveCancelButtons`). Arreglado el botón Cancelar tapado en el editor de márgenes. Cancelar el cambio masivo pregunta en la barra, solo si hay precios editados |

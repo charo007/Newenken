@@ -1,17 +1,45 @@
+/*
+ * Colores y tipografías de la marca. Salen de newenken-identidad-visual.md (los mismos de los
+ * flyers): si cambia la guía, se cambian acá y el resto de la app los toma de estas variables.
+ */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --text: #000000;
-  --muted: #555555;
-  --line: #e2e2e2;
-  --accent: #8a5a2b;
-  --accent-soft: #f1e3cf;
-  --ok: #3f7d3f;
-  --bad: #b3402f;
+  /* Base */
+  --nw-crema: #f7f1e6;
+  --nw-kraft: #efe4d2;
+  --nw-pino: #1f3a2e;
+  --nw-tostado: #4a3426;
+  --nw-terracota: #9a4632;
+  --nw-mostaza: #c9a35a; /* solo líneas, íconos y adornos: no alcanza contraste para texto */
+
+  /* Pasteles de productos (siempre con texto pino o tostado encima) */
+  --nw-almendra: #f1d9cb;
+  --nw-mani: #f3e4bf;
+  --nw-damasco: #f6d3b8;
+  --nw-pistacho: #d6e2c4;
+  --nw-pasa: #dcd2e4;
+
+  /* Tipografías */
+  --nw-font-titulos: 'Fraunces', 'Playfair Display', Georgia, serif;
+  --nw-font-texto: 'DM Sans', 'Inter', system-ui, sans-serif;
+
+  /* Roles de la interfaz (los usa App.css) */
+  --bg: var(--nw-crema);
+  --surface: #fffdf8; /* filas de las tablas, como en los flyers */
+  --text: var(--nw-pino);
+  --muted: #6b5444; /* tostado aclarado: 6,3:1 sobre crema */
+  --line: #e6d8c2;
+  --input-border: #cdb99c;
+  --accent: var(--nw-terracota);
+  --accent-hover: #7e3726;
+  --accent-soft: var(--nw-almendra);
+  --ok: #3e6b4f;
+  --bad: #a23b2a;
+
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--nw-font-texto);
   line-height: 1.45;
+  color: var(--text);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); }
-code { background: var(--accent-soft); padding: 0 0.3em; border-radius: 4px; }
+code { background: var(--nw-kraft); padding: 0 0.3em; border-radius: 4px; }
