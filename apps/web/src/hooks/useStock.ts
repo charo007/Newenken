@@ -1,4 +1,4 @@
-import { fetchStock } from './api'
+import { fetchStock } from '../api'
 import { useResource } from './useResource'
 
 export function useStock() {

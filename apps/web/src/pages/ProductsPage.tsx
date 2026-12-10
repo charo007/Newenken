@@ -2,32 +2,23 @@ import { useMemo, useState, type AnimationEvent } from 'react'
 import { updateProductCost, updateProductCosts } from '../api'
 import type { CatalogProductDto, MarginsDto } from '../dto/catalog.dto'
 import type { ProductCostChangeDto } from '../dto/product.dto'
-import { formatMargin, formatMoney, parseMoneyInput, toMoneyInput } from '../format'
-import { useCatalog } from '../useCatalog'
-import { useCategoryView } from '../useCategoryView'
+import { formatMargin, formatMoney, parseMoneyInput, sanitizeMoneyInput, toMoneyInput } from '../format'
+import { useCatalog } from '../hooks/useCatalog'
+import { useBulkEdit } from '../hooks/useBulkEdit'
+import { useCategoryView } from '../hooks/useCategoryView'
 import { MarginEditorRow } from './MarginEditorRow'
+import { BulkEditBar } from '../components/BulkEditBar'
 import { CategorySection } from '../components/CategorySection'
 import { CategoryToolbar } from '../components/CategoryToolbar'
 import { SaveCancelButtons } from '../components/SaveCancelButtons'
 
 const MIX_COST_HINT = 'El precio de lista de un mix es el promedio de sus ingredientes: no se edita.'
 
-// Nombres de las animaciones de App.css. Se usan en onAnimationEnd para saber cuál terminó.
+// Nombre de la animación de salida de App.css. Se usa en onAnimationEnd para saber cuál terminó.
 const LEAVE_ANIMATION = 'cost-out'
-const BAR_LEAVE_ANIMATION = 'bulk-bar-out'
-
-/** Cuánto dura la animación de entrada de los textos que vuelven (ver .returning en App.css). */
-const RETURN_ANIMATION_MS = 350
-
-/** Fases del cambio masivo: apagado, editando, o animando la salida de los inputs. */
-type BulkPhase = 'off' | 'on' | 'leaving'
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'No se pudo guardar'
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`
 }
 
 /**
@@ -169,7 +160,7 @@ function CostCell({ product, onSaved }: { product: CatalogProductDto; onSaved: (
             inputMode="decimal"
             value={value}
             disabled={saving || phase === 'leaving'}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => setValue(sanitizeMoneyInput(e.target.value))}
             onKeyDown={(e) => {
               if (e.key === 'Escape') close()
             }}
@@ -210,7 +201,7 @@ function BulkCostCell({
           inputMode="decimal"
           value={draft ?? toMoneyInput(product.cost)}
           disabled={leaving}
-          onChange={(e) => onChange(product.id, e.target.value)}
+          onChange={(e) => onChange(product.id, sanitizeMoneyInput(e.target.value))}
           aria-label={`Precio de lista de ${product.name}`}
           aria-invalid={result.kind === 'invalid'}
         />
@@ -326,19 +317,9 @@ export function ProductsPage() {
   const { categories } = view
 
   // Cambio masivo. El estado vive en la página porque "Guardar cambios" necesita ver todas las celdas.
-  const [bulkPhase, setBulkPhase] = useState<BulkPhase>('off')
-  const bulk = bulkPhase !== 'off'
-  const leaving = bulkPhase === 'leaving'
-  /** true durante la animación con la que vuelven a aparecer los precios al salir del modo masivo. */
-  const [returning, setReturning] = useState(false)
-  /** Lo que se escribió en cada input, por id de producto. Solo están los que se tocaron. */
-  const [drafts, setDrafts] = useState<Record<number, string>>({})
-  const [savingAll, setSavingAll] = useState(false)
-  /** Editor de márgenes abierto (uno solo a la vez). `leaving` = se está cerrando con animación. */
+  const bulkEdit = useBulkEdit()
+  const { bulk, leaving, drafts } = bulkEdit
   const [marginsEditor, setMarginsEditor] = useState<{ id: number; leaving: boolean } | null>(null)
-  const [bulkError, setBulkError] = useState<string | null>(null)
-  /** true mientras la barra pregunta si se descartan los precios editados. */
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
 
   const productsById = useMemo(
     () => new Map((catalog?.categories ?? []).flatMap((c) => c.products).map((p) => [p.id, p] as const)),
@@ -359,88 +340,31 @@ export function ProductsPage() {
     return { changes, invalidCount }
   }, [drafts, productsById])
 
-  const setDraft = (id: number, value: string) => {
-    // En React no se modifica el estado: se arma un objeto nuevo con el valor cambiado.
-    setDrafts((prev) => ({ ...prev, [id]: value }))
-    setBulkError(null)
-    setConfirmingDiscard(false) // si vuelve a editar, se entiende que sigue editando
-  }
-
   /** El mismo botón abre y cierra. Si había otro editor abierto, se reemplaza. */
   const toggleMargins = (id: number) =>
     setMarginsEditor((prev) => (prev?.id === id ? { id, leaving: true } : { id, leaving: false }))
   const closeMargins = () => setMarginsEditor((prev) => prev && { ...prev, leaving: true })
-  /** Terminó la animación de salida: recién ahí se saca la sub-fila. */
   const onMarginsLeft = (id: number) =>
     setMarginsEditor((prev) => (prev?.id === id && prev.leaving ? null : prev))
 
   const startBulk = () => {
     setMarginsEditor(null)
-    setDrafts({})
-    setBulkError(null)
-    setConfirmingDiscard(false)
-    setBulkPhase('on')
-    // Se despliegan solo las categorías con algún producto editable: los mixes no se tocan acá.
-    // Las demás quedan como estaban.
+    bulkEdit.start()
     view.expand(
       (catalog?.categories ?? []).filter((c) => c.products.some((p) => p.type !== 'MIX')).map((c) => c.id),
     )
   }
 
-  /** Empieza la salida animada; el cierre real lo hace finishBulk cuando termina la animación de la barra. */
-  const closeBulk = () => setBulkPhase('leaving')
-
-  const finishBulk = () => {
-    setBulkPhase('off')
-    setDrafts({})
-    setBulkError(null)
-    setReturning(true)
-    setTimeout(() => setReturning(false), RETURN_ANIMATION_MS)
-  }
-
-  const onBarAnimationEnd = (e: AnimationEvent<HTMLDivElement>) => {
-    if (e.animationName === BAR_LEAVE_ANIMATION) finishBulk()
-  }
-
-  /** Precios que se tocaron: los cambiados y los que tienen algo inválido escrito. */
-  const editedCount = changes.length + invalidCount
-
-  /**
-   * Cancelar: si no se editó nada, se cierra directo. Si hay precios editados, la barra
-   * pregunta ahí mismo (con botones "Seguir editando" / "Descartar", sin el cuadro del
-   * navegador, cuyos "Cancelar / Aceptar" se prestaban a confusión).
-   */
-  const cancelBulk = () => {
-    if (editedCount > 0) setConfirmingDiscard(true)
-    else closeBulk()
-  }
-
-  const discardBulk = () => {
-    setConfirmingDiscard(false)
-    closeBulk()
-  }
-
-  async function saveAll() {
-    if (invalidCount > 0) {
-      setBulkError('Corregí los precios marcados en rojo antes de guardar.')
-      return
-    }
-    if (changes.length === 0) {
-      closeBulk()
-      return
-    }
-    setSavingAll(true)
-    setBulkError(null)
-    try {
-      await updateProductCosts({ items: changes })
-      closeBulk()
-      reload()
-    } catch (e) {
-      setBulkError(errorMessage(e))
-    } finally {
-      setSavingAll(false)
-    }
-  }
+  const saveAll = () =>
+    bulkEdit.save({
+      changesCount: changes.length,
+      invalidCount,
+      invalidMessage: 'Corregí los precios marcados en rojo antes de guardar.',
+      send: async () => {
+        await updateProductCosts({ items: changes })
+        reload()
+      },
+    })
 
   if (loading) return <p className="state">Cargando productos…</p>
   if (error && !catalog) {
@@ -458,7 +382,7 @@ export function ProductsPage() {
   if (!catalog) return null // no pasa nunca (lo cubren los casos de arriba), pero así TypeScript sabe que hay catálogo
 
   return (
-    <section className={returning ? 'returning' : undefined}>
+    <section className={bulkEdit.returning ? 'returning' : undefined}>
       <CategoryToolbar
         query={view.query}
         onQueryChange={view.setQuery}
@@ -514,7 +438,7 @@ export function ProductsPage() {
                   bulk={bulk}
                   leaving={leaving}
                   draft={drafts[p.id]}
-                  onDraftChange={setDraft}
+                  onDraftChange={bulkEdit.setDraft}
                   onSaved={reload}
                   margins={
                     marginsEditor?.id === p.id ? (marginsEditor.leaving ? 'leaving' : 'open') : 'closed'
@@ -530,56 +454,23 @@ export function ProductsPage() {
       ))}
 
       {bulk && (
-        <div
-          className={`bulk-bar${leaving ? ' leaving' : ''}`}
-          role="region"
-          aria-label="Cambio masivo de precios de lista"
-          onAnimationEnd={onBarAnimationEnd}
-        >
-          {confirmingDiscard ? (
-            <>
-              <div className="bulk-status" role="alert">
-                <strong>¿Descartar {plural(editedCount, 'precio editado', 'precios editados')}?</strong>
-                <div className="muted">Los precios vuelven a como estaban y no se guarda nada.</div>
-              </div>
-              <SaveCancelButtons
-                className="bulk-actions"
-                saving={false}
-                disabled={leaving}
-                onCancel={() => setConfirmingDiscard(false)}
-                onSave={discardBulk}
-                saveLabel="Descartar"
-                cancelLabel="Seguir editando"
-                tone="danger"
-                reverse
-              />
-            </>
-          ) : (
-            <>
-              <div className="bulk-status">
-                <strong>
-                  {changes.length === 0
-                    ? 'Sin cambios todavía'
-                    : plural(changes.length, 'precio modificado', 'precios modificados')}
-                </strong>
-                {invalidCount > 0 && (
-                  <span className="field-error"> · {plural(invalidCount, 'inválido', 'inválidos')}</span>
-                )}
-                <div className="muted">Se guardan solo los precios que cambies. Los mixes se recalculan solos.</div>
-                {bulkError && <div className="field-error">{bulkError}</div>}
-              </div>
-              <SaveCancelButtons
-                className="bulk-actions"
-                saving={savingAll}
-                disabled={leaving}
-                saveDisabled={changes.length === 0}
-                onCancel={cancelBulk}
-                onSave={() => void saveAll()}
-                saveLabel="Guardar cambios"
-              />
-            </>
-          )}
-        </div>
+        <BulkEditBar
+          label="Cambio masivo de precios de lista"
+          noun={{ one: 'precio', many: 'precios' }}
+          hint="Se guardan solo los precios que cambies. Los mixes se recalculan solos."
+          discardHint="Los precios vuelven a como estaban y no se guarda nada."
+          changesCount={changes.length}
+          invalidCount={invalidCount}
+          error={bulkEdit.error}
+          saving={bulkEdit.saving}
+          leaving={leaving}
+          confirmingDiscard={bulkEdit.confirmingDiscard}
+          onSave={() => void saveAll()}
+          onCancel={() => bulkEdit.cancel(changes.length + invalidCount)}
+          onKeepEditing={bulkEdit.keepEditing}
+          onDiscard={bulkEdit.discard}
+          onAnimationEnd={bulkEdit.onBarAnimationEnd}
+        />
       )}
     </section>
   )

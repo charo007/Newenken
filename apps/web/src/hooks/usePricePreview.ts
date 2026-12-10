@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { fetchPricePreview } from './api'
-import type { PricePreviewDto, PricePreviewQueryDto } from './dto/product.dto'
+import { fetchPricePreview } from '../api'
+import type { PricePreviewDto, PricePreviewQueryDto } from '../dto/product.dto'
 
 /** Cuánto se espera a que el usuario deje de escribir antes de pedir la vista previa. */
 const DEBOUNCE_MS = 300

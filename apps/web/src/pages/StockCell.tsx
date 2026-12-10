@@ -2,11 +2,9 @@ import { useState, type AnimationEvent } from 'react'
 import { updateStock } from '../api'
 import type { StockProductDto } from '../dto/stock.dto'
 import { formatQuantity, parseQuantityInput, toQuantityInput } from '../format'
+import { STOCK_STEP, evaluateStockDraft } from './stockDraft'
 import { QuantityStepper } from '../components/QuantityStepper'
 import { SaveCancelButtons } from '../components/SaveCancelButtons'
-
-/** Cuánto suman o restan los botones al editar el stock: 250 g por peso, 1 por unidad. */
-const STOCK_STEP = { WEIGHT: 250, UNIT: 1 } as const
 
 // Misma animación de salida que la edición del precio de lista (ver App.css).
 const LEAVE_ANIMATION = 'cost-out'
@@ -121,6 +119,42 @@ export function StockCell({ product, onSaved }: { product: StockProductDto; onSa
         />
         <SaveCancelButtons saving={saving} disabled={phase === 'leaving'} onCancel={close} />
       </form>
+    </td>
+  )
+}
+
+/** Stock en el cambio masivo: un input con − y + cuyo valor guarda la página. */
+export function BulkStockCell({
+  product,
+  draft,
+  leaving,
+  onChange,
+}: {
+  product: StockProductDto
+  draft: string | undefined
+  leaving: boolean
+  onChange: (id: number, value: string) => void
+}) {
+  const result = evaluateStockDraft(product, draft)
+  // Solo la fila que muestra "Antes" se agranda (con la transición de cost-cell) para que entre la nota.
+  return (
+    <td className={`num cost-cell${result.kind === 'changed' ? ' editing' : ''}`}>
+      <div className={`bulk-cost${leaving ? ' leaving' : ''}`}>
+        <QuantityStepper
+          value={draft ?? toQuantityInput(product.quantity, product.measure)}
+          onChange={(next) => onChange(product.id, next)}
+          measure={product.measure}
+          step={STOCK_STEP[product.measure]}
+          label={`Stock de ${product.name}`}
+          disabled={leaving}
+          inputClassName={result.kind === 'unchanged' ? undefined : result.kind}
+          note={
+            result.kind === 'changed' && (
+              <span className="calc-note">Antes: {formatQuantity(product.quantity, product.measure)}</span>
+            )
+          }
+        />
+      </div>
     </td>
   )
 }

@@ -3,7 +3,7 @@ import { updateProductMargins } from '../api'
 import type { CatalogProductDto, MarginsDto } from '../dto/catalog.dto'
 import type { PricePreviewQueryDto, UpdateProductMarginsDto } from '../dto/product.dto'
 import { formatMoney, parsePercentInput, toPercentInput, type PercentInput } from '../format'
-import { usePricePreview } from '../usePricePreview'
+import { usePricePreview } from '../hooks/usePricePreview'
 import { SaveCancelButtons } from '../components/SaveCancelButtons'
 
 type MarginKey = 'kilo' | 'half' | 'quarter' | 'unit'

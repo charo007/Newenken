@@ -45,6 +45,16 @@ export function parseMoneyInput(text: string): string | null {
   return t
 }
 
+/**
+ * Limpia lo que se escribe en un input de precio, tecla a tecla: deja dígitos, puntos de miles
+ * y una sola coma decimal con hasta 2 decimales. Así no se pueden escribir letras ni signos.
+ */
+export function sanitizeMoneyInput(text: string): string {
+  const [whole, ...rest] = text.replace(/[^\d.,]/g, '').split(',')
+  if (rest.length === 0) return whole
+  return `${whole || '0'},${rest.join('').replace(/\./g, '').slice(0, 2)}`
+}
+
 /** Precio de lista → texto para precargar un input: 20400.5 → "20400,50", 20400 → "20400". */
 export function toMoneyInput(cost: number | null): string {
   if (cost === null) return ''

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import { ProductsPage } from './pages/ProductsPage'
 import { StockPage } from './pages/StockPage'
-import { useHealth } from './useHealth'
+import { useHealth } from './hooks/useHealth'
 
 const STATUS_LABEL = {
   checking: 'Conectando…',

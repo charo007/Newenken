@@ -1,13 +1,20 @@
 import type { FastifyInstance } from 'fastify'
 import { httpError, idParamsSchema } from '../lib/http.js'
 import { prisma } from '../lib/prisma.js'
-import type { StockDto, StockUpdateResultDto, UpdateStockDto } from '../dto/stock.dto.js'
+import type { StockDto, StockUpdateResultDto, UpdateStockDto, UpdateStocksDto } from '../dto/stock.dto.js'
 
 /**
  * Stock en gramos o unidades: entero, nunca negativo.
  * El tope (mil toneladas) solo está para frenar un número absurdo; entra de sobra en el DECIMAL(12,2).
  */
 const quantitySchema = { type: 'integer', minimum: 0, maximum: 1_000_000_000 } as const
+
+const stockChangeSchema = {
+  type: 'object',
+  required: ['id', 'quantity'],
+  additionalProperties: false,
+  properties: { id: { type: 'integer', minimum: 1 }, quantity: quantitySchema },
+} as const
 
 /** Cliente de Prisma dentro de una transacción (el que recibe el callback de `$transaction`). */
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
@@ -90,6 +97,40 @@ export default async function stockRoutes(app: FastifyInstance) {
     async (request): Promise<StockUpdateResultDto> => {
       const changed = await prisma.$transaction((tx) => setStock(tx, request.params.id, request.body.quantity))
       return { updated: changed ? 1 : 0 }
+    },
+  )
+  /**
+   * Cambio masivo: recibe solo los productos que cambiaron y los guarda en una sola
+   * transacción (se guardan todos o ninguno).
+   */
+  app.patch<{ Body: UpdateStocksDto }>(
+    '/api/stock',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['items'],
+          additionalProperties: false,
+          properties: {
+            items: { type: 'array', minItems: 1, maxItems: 1000, items: stockChangeSchema },
+          },
+        },
+      },
+    },
+    async (request): Promise<StockUpdateResultDto> => {
+      const { items } = request.body
+      if (new Set(items.map((item) => item.id)).size !== items.length) {
+        throw httpError(400, 'Hay productos repetidos en la lista')
+      }
+      const updated = await prisma.$transaction(async (tx) => {
+        let count = 0
+        // Uno por uno: dentro de una transacción interactiva las consultas no pueden ir en paralelo.
+        for (const { id, quantity } of items) {
+          if (await setStock(tx, id, quantity)) count++
+        }
+        return count
+      })
+      return { updated }
     },
   )
 }

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { MeasureDto } from '../dto/catalog.dto'
-import { parseQuantityInput, toQuantityInput } from '../format'
+import { parseQuantityInput, sanitizeQuantityInput, toQuantityInput } from '../format'
 
 interface QuantityStepperProps {
   value: string
@@ -56,7 +56,7 @@ export function QuantityStepper({
           value={value}
           disabled={disabled}
           autoFocus={autoFocus}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(sanitizeQuantityInput(e.target.value, measure))}
           onKeyDown={onKeyDown}
           aria-label={`${label}, en ${measure === 'WEIGHT' ? 'kilos' : 'unidades'}`}
         />

@@ -1,4 +1,4 @@
-import { fetchCatalog } from './api'
+import { fetchCatalog } from '../api'
 import { useResource } from './useResource'
 
 export function useCatalog() {

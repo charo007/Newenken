@@ -4,7 +4,7 @@
 import type { CatalogDto } from './dto/catalog.dto'
 import type { ApiErrorDto } from './dto/error.dto'
 import type { HealthDto } from './dto/health.dto'
-import type { StockDto, StockUpdateResultDto, UpdateStockDto } from './dto/stock.dto'
+import type { StockDto, StockUpdateResultDto, UpdateStockDto, UpdateStocksDto } from './dto/stock.dto'
 import type {
   PricePreviewDto,
   PricePreviewQueryDto,
@@ -63,6 +63,9 @@ export const updateProductMargins = (id: number, body: UpdateProductMarginsDto) 
 /** Cambia el stock de UN producto (en gramos o unidades). */
 export const updateStock = (id: number, body: UpdateStockDto) =>
   patchJson<StockUpdateResultDto>(`/api/stock/${id}`, body)
+
+/** Cambio masivo de stock: manda solo los productos que cambiaron, en un único pedido. */
+export const updateStocks = (body: UpdateStocksDto) => patchJson<StockUpdateResultDto>('/api/stock', body)
 
 /**
  * Precios que tendría un producto con otros márgenes, sin guardar nada.

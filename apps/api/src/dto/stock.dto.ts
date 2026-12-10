@@ -26,6 +26,17 @@ export interface UpdateStockDto {
   quantity: number
 }
 
+/** Un producto dentro de un cambio masivo de stock. */
+export interface StockChangeDto {
+  id: number
+  quantity: number
+}
+
+/** Body de PATCH /api/stock. Lleva solo los productos que cambiaron. */
+export interface UpdateStocksDto {
+  items: StockChangeDto[]
+}
+
 /** Respuesta de los endpoints que modifican el stock. */
 export interface StockUpdateResultDto {
   updated: number

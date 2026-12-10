@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchHealth } from './api'
+import { fetchHealth } from '../api'
 
 export type HealthState = 'checking' | 'ok' | 'db-down' | 'api-down'
 

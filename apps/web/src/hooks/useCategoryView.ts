@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { normalize } from './format'
+import { normalize } from '../format'
 
 // Un color por categoría: los pasteles de la marca (ver index.css y newenken-identidad-visual.md).
 // Van siempre con texto verde pino encima.
