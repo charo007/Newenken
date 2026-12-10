@@ -191,3 +191,17 @@ th.actions, td.actions { width: 1%; padding-left: 4px; text-align: center; }
 /* Producto sin stock: rojo y negrita para que salte a la vista. */
 .out-of-stock { color: var(--bad); font-weight: 700; }
 .stock-table th.num, .stock-table td.num { width: 9em; }
+
+/* Input de cantidad con − y + a los costados (QuantityStepper.tsx). */
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper-input { width: 5em; }
+/* La nota cuelga centrada debajo del input. Se centra con `translate` y no con `transform`, que lo usa su animación de entrada. */
+.stepper-field { position: relative; display: inline-block; }
+.stepper-field .calc-note, .stepper-field .field-error { position: absolute; top: 100%; left: 50%; translate: -50% 0; margin-top: 4px; white-space: nowrap; line-height: 1.1; }
+.stepper-unit { min-width: 1.6em; font-size: 0.8rem; color: var(--muted); text-align: left; }
+.stepper-btn { width: 28px; height: 28px; padding: 0; border: 1px solid var(--input-border); border-radius: 50%; background: var(--surface); font: inherit; font-weight: 700; line-height: 1; color: var(--nw-pino); cursor: pointer; }
+.stepper-btn:hover { background: var(--nw-kraft); }
+.stepper-btn:focus-visible { outline: 2px solid var(--nw-pino); outline-offset: 1px; }
+.stepper-btn:disabled, .stepper-btn:disabled:hover { opacity: 0.4; background: var(--surface); cursor: not-allowed; }
+/* En la tabla de stock, Guardar / Cancelar quedan al lado del input (si bajan, tapan la nota "Antes"). */
+.stock-table .cost-edit { flex-wrap: nowrap; }

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { httpError, idParamsSchema } from '../lib/http.js'
 import { prisma } from '../lib/prisma.js'
 import { loadPricingContext, priceProduct, productPricingInclude } from '../lib/catalog-pricing.js'
 import type {
@@ -23,23 +24,12 @@ const percentSchema = { type: 'string', pattern: '^\\d{1,3}(\\.\\d{1,2})?$' } as
 /** Un porcentaje o null (null = usar el margen general). `pattern` solo se aplica a los textos. */
 const nullablePercentSchema = { type: ['string', 'null'], pattern: percentSchema.pattern } as const
 
-/** `:id` de la URL: entero positivo. */
-const idParamsSchema = {
-  type: 'object',
-  required: ['id'],
-  properties: { id: { type: 'integer', minimum: 1 } },
-} as const
-
 const costChangeSchema = {
   type: 'object',
   required: ['id', 'cost'],
   additionalProperties: false,
   properties: { id: { type: 'integer', minimum: 1 }, cost: moneySchema },
 } as const
-
-function httpError(statusCode: number, message: string) {
-  return Object.assign(new Error(message), { statusCode })
-}
 
 /** Trae un producto con lo necesario para calcular su precio. 404 si no existe. */
 async function findProductForPricing(id: number) {

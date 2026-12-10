@@ -7,7 +7,6 @@ export interface StockProductDto {
   id: number
   name: string
   measure: MeasureDto
-  /** Stock actual: gramos (por peso) o unidades (por unidad). Nunca negativo. */
   quantity: number
 }
 
@@ -20,4 +19,14 @@ export interface StockCategoryDto {
 /** Respuesta de GET /api/stock. Sin mixes: su stock es el de sus ingredientes. */
 export interface StockDto {
   categories: StockCategoryDto[]
+}
+
+/** Body de PATCH /api/stock/:id: el stock nuevo, en gramos (por peso) o unidades (por unidad). */
+export interface UpdateStockDto {
+  quantity: number
+}
+
+/** Respuesta de los endpoints que modifican el stock. */
+export interface StockUpdateResultDto {
+  updated: number
 }

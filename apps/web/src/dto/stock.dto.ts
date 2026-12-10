@@ -20,3 +20,14 @@ export interface StockCategoryDto {
 export interface StockDto {
   categories: StockCategoryDto[]
 }
+
+/** Body de PATCH /api/stock/:id: el stock nuevo, en gramos (por peso) o unidades (por unidad). */
+export interface UpdateStockDto {
+  quantity: number
+}
+
+/** Respuesta de los endpoints que modifican el stock. */
+export interface StockUpdateResultDto {
+  /** Cantidad de productos cuyo stock cambió (los que quedaron igual no cuentan). */
+  updated: number
+}

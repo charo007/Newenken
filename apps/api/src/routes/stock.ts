@@ -1,6 +1,38 @@
 import type { FastifyInstance } from 'fastify'
+import { httpError, idParamsSchema } from '../lib/http.js'
 import { prisma } from '../lib/prisma.js'
-import type { StockDto } from '../dto/stock.dto.js'
+import type { StockDto, StockUpdateResultDto, UpdateStockDto } from '../dto/stock.dto.js'
+
+/**
+ * Stock en gramos o unidades: entero, nunca negativo.
+ * El tope (mil toneladas) solo está para frenar un número absurdo; entra de sobra en el DECIMAL(12,2).
+ */
+const quantitySchema = { type: 'integer', minimum: 0, maximum: 1_000_000_000 } as const
+
+/** Cliente de Prisma dentro de una transacción (el que recibe el callback de `$transaction`). */
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
+
+/**
+ * Deja el stock de un producto en `quantity`. No pisa ningún número: el stock es la suma de los
+ * movimientos, así que se agrega un ajuste (ADJUSTMENT) por la diferencia. Si no hay diferencia,
+ * no se agrega nada. Devuelve true si el stock cambió.
+ */
+async function setStock(tx: Tx, productId: number, quantity: number): Promise<boolean> {
+  const product = await tx.product.findUnique({ where: { id: productId }, select: { type: true } })
+  if (!product) throw httpError(404, `No existe el producto ${productId}`)
+  if (product.type === 'MIX') {
+    throw httpError(400, 'Un mix no tiene stock propio: se descuenta de sus ingredientes')
+  }
+
+  const current = await tx.stockMovement.aggregate({ where: { productId }, _sum: { quantity: true } })
+  const difference = quantity - Number(current._sum.quantity?.toString() ?? 0)
+  if (difference === 0) return false
+
+  await tx.stockMovement.create({
+    data: { productId, type: 'ADJUSTMENT', quantity: difference, note: 'Ajuste manual' },
+  })
+  return true
+}
 
 export default async function stockRoutes(app: FastifyInstance) {
   /**
@@ -40,4 +72,24 @@ export default async function stockRoutes(app: FastifyInstance) {
         })),
     }
   })
+
+  /** Cambia el stock de UN producto al valor indicado. */
+  app.patch<{ Params: { id: number }; Body: UpdateStockDto }>(
+    '/api/stock/:id',
+    {
+      schema: {
+        params: idParamsSchema,
+        body: {
+          type: 'object',
+          required: ['quantity'],
+          additionalProperties: false,
+          properties: { quantity: quantitySchema },
+        },
+      },
+    },
+    async (request): Promise<StockUpdateResultDto> => {
+      const changed = await prisma.$transaction((tx) => setStock(tx, request.params.id, request.body.quantity))
+      return { updated: changed ? 1 : 0 }
+    },
+  )
 }

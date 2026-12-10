@@ -4,7 +4,7 @@
 import type { CatalogDto } from './dto/catalog.dto'
 import type { ApiErrorDto } from './dto/error.dto'
 import type { HealthDto } from './dto/health.dto'
-import type { StockDto } from './dto/stock.dto'
+import type { StockDto, StockUpdateResultDto, UpdateStockDto } from './dto/stock.dto'
 import type {
   PricePreviewDto,
   PricePreviewQueryDto,
@@ -59,6 +59,10 @@ export const updateProductCosts = (body: UpdateProductCostsDto) =>
 /** Cambia los márgenes propios de un producto (null = margen general). */
 export const updateProductMargins = (id: number, body: UpdateProductMarginsDto) =>
   patchJson<UpdateResultDto>(`/api/products/${id}/margins`, body)
+
+/** Cambia el stock de UN producto (en gramos o unidades). */
+export const updateStock = (id: number, body: UpdateStockDto) =>
+  patchJson<StockUpdateResultDto>(`/api/stock/${id}`, body)
 
 /**
  * Precios que tendría un producto con otros márgenes, sin guardar nada.

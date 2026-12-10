@@ -78,3 +78,34 @@ const kilos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 })
 export function formatQuantity(quantity: number, measure: MeasureDto): string {
   return measure === 'WEIGHT' ? `${kilos.format(quantity / 1000)} kg` : `${quantity} u.`
 }
+
+/** Stock → texto para precargar un input: por peso en kilos (1250 → "1,25"), por unidad tal cual (3 → "3"). */
+export function toQuantityInput(quantity: number, measure: MeasureDto): string {
+  return measure === 'WEIGHT' ? kilos.format(quantity / 1000).replace(/\./g, '') : String(quantity)
+}
+
+/**
+ * Lee una cantidad escrita a mano y la devuelve como la espera la API: gramos (por peso) o unidades.
+ * Por peso se escribe en kilos, con coma o punto y hasta 3 decimales (un gramo): "1,25" → 1250.
+ * Por unidad, solo enteros: "3" → 3. Devuelve null si no es válida o es negativa.
+ */
+export function parseQuantityInput(text: string, measure: MeasureDto): number | null {
+  const t = text.trim().replace(/\s*(kg|u\.?)$/i, '').replace(',', '.')
+  if (measure === 'UNIT') return /^\d{1,9}$/.test(t) ? Number(t) : null
+  if (!/^\d{1,6}(\.\d{0,3})?$/.test(t)) return null // "1," vale como 1 kg
+  // Se arma con texto y no con Number(t) * 1000, que con floats da cosas como 1.005 * 1000 = 1004.9999…
+  const [whole, decimals = ''] = t.split('.')
+  return Number(whole) * 1000 + Number(decimals.padEnd(3, '0'))
+}
+
+/**
+ * Limpia lo que se escribe en un input de cantidad, tecla a tecla: deja solo números.
+ * Por peso también una coma decimal (el punto se cambia por coma) con hasta 3 decimales: "1,250".
+ * Por unidad, solo dígitos. Así no se pueden escribir letras, signos ni un segundo separador.
+ */
+export function sanitizeQuantityInput(text: string, measure: MeasureDto): string {
+  if (measure === 'UNIT') return text.replace(/\D/g, '')
+  const [whole, ...rest] = text.replace(/\./g, ',').replace(/[^\d,]/g, '').split(',')
+  if (rest.length === 0) return whole
+  return `${whole || '0'},${rest.join('').slice(0, 3)}` // ",5" → "0,5"
+}

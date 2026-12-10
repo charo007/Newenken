@@ -1,25 +1,22 @@
 import type { StockProductDto } from '../dto/stock.dto'
-import { formatQuantity } from '../format'
 import { useCategoryView } from '../useCategoryView'
 import { useStock } from '../useStock'
 import { CategorySection } from '../components/CategorySection'
 import { CategoryToolbar } from '../components/CategoryToolbar'
+import { StockCell } from './StockCell'
 
-function StockRow({ product }: { product: StockProductDto }) {
-  const empty = product.quantity === 0
+function StockRow({ product, onSaved }: { product: StockProductDto; onSaved: () => void }) {
   return (
     <tr>
       <td className="name">{product.name}</td>
-      <td className={`num${empty ? ' out-of-stock' : ''}`} title={empty ? 'Sin stock' : undefined}>
-        {formatQuantity(product.quantity, product.measure)}
-      </td>
+      <StockCell product={product} onSaved={onSaved} />
       <td className="num muted">–</td>
     </tr>
   )
 }
 
 export function StockPage() {
-  const { stock, error, loading } = useStock()
+  const { stock, error, loading, reload } = useStock()
   const view = useCategoryView(stock?.categories)
   const { categories } = view
 
@@ -66,7 +63,7 @@ export function StockPage() {
             </thead>
             <tbody>
               {c.products.map((p) => (
-                <StockRow key={p.id} product={p} />
+                <StockRow key={p.id} product={p} onSaved={reload} />
               ))}
             </tbody>
           </table>
