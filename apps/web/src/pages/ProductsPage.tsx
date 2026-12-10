@@ -10,6 +10,8 @@ import { MarginEditorRow } from './MarginEditorRow'
 import { BulkEditBar } from '../components/BulkEditBar'
 import { CategorySection } from '../components/CategorySection'
 import { CategoryToolbar } from '../components/CategoryToolbar'
+import { Spinner } from '../components/Spinner'
+import { NoteField } from '../components/NoteField'
 import { SaveCancelButtons } from '../components/SaveCancelButtons'
 
 const MIX_COST_HINT = 'El precio de lista de un mix es el promedio de sus ingredientes: no se edita.'
@@ -149,11 +151,16 @@ function CostCell({ product, onSaved }: { product: CatalogProductDto; onSaved: (
           void save()
         }}
       >
-        {/*
-          La nota (precio anterior o error) cuelga debajo del input con position: absolute:
-          no ocupa lugar, así que no cambia el alto de la fila ni desalinea el input.
-        */}
-        <div className="cost-field">
+        <NoteField
+          note={
+            error ? (
+              <span className="field-error">{error}</span>
+            ) : (
+              changed &&
+              product.cost !== null && <span className="calc-note">Antes: {formatMoney(product.cost)}</span>
+            )
+          }
+        >
           <input
             className={`cost-input${error ? ' invalid' : ''}`}
             autoFocus
@@ -166,13 +173,7 @@ function CostCell({ product, onSaved }: { product: CatalogProductDto; onSaved: (
             }}
             aria-label={`Nuevo precio de lista de ${product.name}`}
           />
-          {error ? (
-            <div className="field-error">{error}</div>
-          ) : (
-            changed &&
-            product.cost !== null && <div className="calc-note">Antes: {formatMoney(product.cost)}</div>
-          )}
-        </div>
+        </NoteField>
         <SaveCancelButtons saving={saving} disabled={phase === 'leaving'} onCancel={close} />
       </form>
     </td>
@@ -193,21 +194,22 @@ function BulkCostCell({
 }) {
   const result = evaluateDraft(product, draft)
   const stateClass = result.kind === 'unchanged' ? '' : ` ${result.kind}`
+  const showBefore = result.kind === 'changed' && product.cost !== null
+  // Igual que en Stock: solo la fila que muestra "Antes" se agranda para que entre la nota.
   return (
-    <td className="num">
+    <td className={`num cost-cell${showBefore ? ' editing' : ''}`}>
       <div className={`bulk-cost${leaving ? ' leaving' : ''}`}>
-        <input
-          className={`cost-input${stateClass}`}
-          inputMode="decimal"
-          value={draft ?? toMoneyInput(product.cost)}
-          disabled={leaving}
-          onChange={(e) => onChange(product.id, sanitizeMoneyInput(e.target.value))}
-          aria-label={`Precio de lista de ${product.name}`}
-          aria-invalid={result.kind === 'invalid'}
-        />
-        {result.kind === 'changed' && product.cost !== null && (
-          <div className="calc-note">Antes: {formatMoney(product.cost)}</div>
-        )}
+        <NoteField note={showBefore && <span className="calc-note">Antes: {formatMoney(product.cost)}</span>}>
+          <input
+            className={`cost-input${stateClass}`}
+            inputMode="decimal"
+            value={draft ?? toMoneyInput(product.cost)}
+            disabled={leaving}
+            onChange={(e) => onChange(product.id, sanitizeMoneyInput(e.target.value))}
+            aria-label={`Precio de lista de ${product.name}`}
+            aria-invalid={result.kind === 'invalid'}
+          />
+        </NoteField>
       </div>
     </td>
   )
@@ -366,7 +368,7 @@ export function ProductsPage() {
       },
     })
 
-  if (loading) return <p className="state">Cargando productos…</p>
+  if (loading) return <Spinner label="Cargando productos…" />
   if (error && !catalog) {
     return (
       <div className="state error">
@@ -400,9 +402,10 @@ export function ProductsPage() {
       {error && catalog && <p className="state error">No se pudo actualizar el catálogo: {error}</p>}
       {categories.length === 0 && <p className="state">No hay productos que coincidan.</p>}
 
-      {categories.map((c) => (
+      {categories.map((c, index) => (
         <CategorySection
           key={c.id}
+          index={index}
           name={c.name}
           color={c.color}
           count={c.products.length}

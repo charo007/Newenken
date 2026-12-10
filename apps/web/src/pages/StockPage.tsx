@@ -8,6 +8,7 @@ import { useStock } from '../hooks/useStock'
 import { BulkEditBar } from '../components/BulkEditBar'
 import { CategorySection } from '../components/CategorySection'
 import { CategoryToolbar } from '../components/CategoryToolbar'
+import { Spinner } from '../components/Spinner'
 import { BulkStockCell, StockCell } from './StockCell'
 
 interface StockRowProps {
@@ -75,7 +76,7 @@ export function StockPage() {
       },
     })
 
-  if (loading) return <p className="state">Cargando stock…</p>
+  if (loading) return <Spinner label="Cargando stock…" />
   if (error && !stock) {
     return (
       <div className="state error">
@@ -104,9 +105,10 @@ export function StockPage() {
       {error && <p className="state error">No se pudo actualizar el stock: {error}</p>}
       {categories.length === 0 && <p className="state">No hay productos que coincidan.</p>}
 
-      {categories.map((c) => (
+      {categories.map((c, index) => (
         <CategorySection
           key={c.id}
+          index={index}
           name={c.name}
           color={c.color}
           count={c.products.length}

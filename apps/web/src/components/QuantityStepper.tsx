@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { MeasureDto } from '../dto/catalog.dto'
+import { NoteField } from './NoteField'
 import { parseQuantityInput, sanitizeQuantityInput, toQuantityInput } from '../format'
 
 interface QuantityStepperProps {
@@ -49,7 +50,7 @@ export function QuantityStepper({
       >
         −
       </button>
-      <span className="stepper-field">
+      <NoteField note={note}>
         <input
           className={`cost-input stepper-input${inputClassName ? ` ${inputClassName}` : ''}`}
           inputMode={measure === 'WEIGHT' ? 'decimal' : 'numeric'}
@@ -60,8 +61,7 @@ export function QuantityStepper({
           onKeyDown={onKeyDown}
           aria-label={`${label}, en ${measure === 'WEIGHT' ? 'kilos' : 'unidades'}`}
         />
-        {note}
-      </span>
+      </NoteField>
       <span className="stepper-unit" aria-hidden="true">
         {unit}
       </span>

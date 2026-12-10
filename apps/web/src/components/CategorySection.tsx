@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 interface CategorySectionProps {
+  /** Posición en la lista: cada categoría aparece un poco después que la anterior (cascada). */
+  index: number
   name: string
   color: string
   count: number
@@ -13,9 +15,9 @@ interface CategorySectionProps {
 }
 
 /** Categoría plegable: encabezado con su color y contador, y la tabla que se despliega con animación. */
-export function CategorySection({ name, color, count, open, onToggle, toggleDisabled, children }: CategorySectionProps) {
+export function CategorySection({ index, name, color, count, open, onToggle, toggleDisabled, children }: CategorySectionProps) {
   return (
-    <div className={`category${open ? ' open' : ''}`} style={{ '--cat': color } as CSSProperties}>
+    <div className={`category${open ? ' open' : ''}`} style={{ '--cat': color, '--i': index } as CSSProperties}>
       <h2>
         <button
           type="button"
